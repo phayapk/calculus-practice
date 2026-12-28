@@ -24,8 +24,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500&display=block" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-<link rel="prefetch" href="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js">
-
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 <style>
 /* ================= ธีมสี ================= */
 :root,[data-theme="dark"]{
@@ -253,6 +253,31 @@ footer .lbl{font-weight:600}
   .fade{opacity:1;transform:none;animation:none}
 }
 </style>
+
+<style>
+/* ===== GeoGebra และแนวข้อสอบ ===== */
+.geogebra .topic-icon{background:linear-gradient(135deg,#10b981,#22d3ee);font-style:normal;font-family:inherit}
+.exam .topic-icon{background:linear-gradient(135deg,#a855f7,#f59e0b);font-style:normal;font-family:inherit;font-size:1.25rem}
+.geogebra .card::before{background:linear-gradient(135deg,rgba(16,185,129,.18),rgba(34,211,238,.06))}
+.exam .card::before{background:linear-gradient(135deg,rgba(168,85,247,.18),rgba(245,158,11,.06))}
+.geogebra .go{color:#10b981}
+.exam .go{color:#a855f7}
+.tag.t-ggb{background:rgba(16,185,129,.15);color:#059669}
+.tag.t-ai{background:rgba(168,85,247,.15);color:#9333ea}
+@media (hover:hover) and (pointer:fine){
+  .geogebra .card:hover{border-color:rgba(16,185,129,.5);box-shadow:0 20px 40px -15px rgba(16,185,129,.45)}
+  .exam .card:hover{border-color:rgba(168,85,247,.5);box-shadow:0 20px 40px -15px rgba(168,85,247,.45)}
+}
+.exam-group{margin-bottom:2.25rem}
+.exam-group:last-child{margin-bottom:0}
+.group-title{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem;font-size:1.1rem;font-weight:600;margin:0 0 1rem}
+.group-title .cnt{font-size:.8rem;padding:.15rem .65rem;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--muted)}
+.cards.mini{grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr));gap:1rem}
+.cards.mini .card{padding:1.15rem 1.25rem}
+.cards.mini .card-top{margin-bottom:.6rem}
+.cards.mini .card h3{font-size:1rem;line-height:1.6;margin-bottom:.8rem;flex:1}
+</style>
+
 </head>
 <body>
 
@@ -311,6 +336,8 @@ footer .lbl{font-weight:600}
     <button class="tab active" data-filter="all" type="button">ทั้งหมด</button>
     <button class="tab" data-filter="derivative" type="button">อนุพันธ์</button>
     <button class="tab" data-filter="integral" type="button">ปริพันธ์</button>
+    <button class="tab" data-filter="geogebra" type="button">GeoGebra</button>
+    <button class="tab" data-filter="exam" type="button">แนวข้อสอบ</button>
   </div>
 
   <section class="topic derivative" id="derivative">
@@ -334,6 +361,28 @@ footer .lbl{font-weight:600}
     </div>
     <div class="cards" id="integral-cards"></div>
   </section>
+
+  <section class="topic geogebra" id="geogebra">
+  <div class="topic-head">
+    <div class="topic-icon">G</div>
+    <div>
+      <h2>แบบฝึกหัด GeoGebra</h2>
+      <p>แบบฝึกหัดโต้ตอบบน GeoGebra (เปิดในแท็บใหม่)</p>
+    </div>
+  </div>
+  <div class="cards" id="geogebra-cards"></div>
+</section>
+
+<section class="topic exam" id="exam">
+  <div class="topic-head">
+    <div class="topic-icon">AI</div>
+    <div>
+      <h2>แนวข้อสอบกลางภาค</h2>
+      <p>โจทย์แนวข้อสอบที่สร้างด้วย AI (เปิดในแท็บใหม่)</p>
+    </div>
+  </div>
+  <div id="exam-groups"></div>
+</section>
 
   <!-- กรณีเบราว์เซอร์ปิด JavaScript -->
   <noscript>
@@ -498,7 +547,78 @@ document.getElementById("themeBtn").addEventListener("click", function(){
 });
 </script>
 
-<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMath()"></script>
+<script>
+/* ===== การ์ด GeoGebra และแนวข้อสอบ ===== */
+(function(){
+  var M = String.raw;
+  var ext = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>';
+  function pad(n){ return (n < 10 ? "0" : "") + n; }
+  function card(code, tag, cls, title, desc, url, go, i){
+    return '<a class="card fade" href="' + url + '" target="_blank" rel="noopener" style="animation-delay:' + (Math.min(i, 8) * 0.06) + 's">' +
+      '<div class="card-top"><span class="num">' + code + '</span><span class="tag ' + cls + '">' + tag + '</span></div>' +
+      '<h3>' + title + '</h3>' + (desc ? '<p>' + desc + '</p>' : '') +
+      '<span class="go">' + go + ' ' + ext + '</span></a>';
+  }
+
+  var geogebra = [
+    { title: M`การหาค่าลิมิตในรูปแบบ \(\frac{0}{0}\) และ \(\frac{c}{0},\ c\neq 0\)`, desc: "แบบฝึกหัดโต้ตอบเรื่องการหาค่าลิมิต", url: "https://www.geogebra.org/m/ket5w3ph" },
+    { title: "การหาอนุพันธ์ สูตรที่ 1–9", desc: "แบบฝึกหัดโต้ตอบเรื่องการหาอนุพันธ์ด้วยสูตรที่ 1–9", url: "https://www.geogebra.org/m/khepjw5p" },
+    { title: "การหาอนุพันธ์ สูตรที่ 10–32", desc: "แบบฝึกหัดโต้ตอบเรื่องการหาอนุพันธ์ด้วยสูตรที่ 10–32", url: "https://www.geogebra.org/m/kqpumzhp" },
+    { title: "การหาปริพันธ์โดยใช้สูตร", desc: "แบบฝึกหัดโต้ตอบเรื่องการหาปริพันธ์", url: "https://www.geogebra.org/m/xbcwrpx6" },
+    { title: "เมทริกซ์", desc: "แบบฝึกหัดโต้ตอบเรื่องเมทริกซ์", url: "https://www.geogebra.org/m/sfuen26s" }
+  ];
+
+  var exam = [
+    { name: "ฟังก์ชัน ลิมิต และความต่อเนื่อง", items: [
+      ["การหาค่าของฟังก์ชันแบบมีเงื่อนไข", "kLylJQqCVXgy2775k"],
+      ["การหาค่าของฟังก์ชันตรรกยะ", "gkdL9GuS4smjVoC5z"],
+      ["การหาค่าลิมิตของฟังก์ชันแบบมีเงื่อนไข", "0SnPW621bnvEWlPCg"],
+      [M`การหาค่าลิมิตในรูปแบบไม่กำหนด \(\frac{0}{0}\)`, "imAgrlkABZ0k1vrMk"],
+      [M`การหาค่าลิมิตในรูปแบบ \(\frac{c}{0},\ c\neq 0\)`, "XL3Cl3hiLTs5LCpwg"],
+      ["การหาค่าลิมิตอนันต์", "fk4Wlc395iKUo80pp"],
+      ["ความต่อเนื่องของฟังก์ชัน", "5LU7rKeXDjldxqdAS"],
+      ["ใช้ความต่อเนื่องของฟังก์ชันหาค่าต่าง ๆ", "LBretYVjFjpD9BmV2"]
+    ]},
+    { name: "อนุพันธ์และการประยุกต์", items: [
+      ["การหาอนุพันธ์ของฟังก์ชันพหุนาม", "o3WOpglHkGlMtwDOv"],
+      ["การหาอนุพันธ์ของฟังก์ชันติดกรณฑ์", "dI3VfvAMPGewO2YaF"],
+      ["การหาอนุพันธ์โดยใช้สูตรผลคูณ", "GcL7mu79wJk49reG9"],
+      ["การหาอนุพันธ์ของผลหาร", "lLUtt6FWg3tT3qcuC"],
+      [M`การหาอนุพันธ์ของฟังก์ชัน \(u^n\)`, "ATKpgP0W6EHuyFxNw"],
+      [M`การหาอนุพันธ์ของฟังก์ชัน \(u^v\)`, "lciGRUCDxqh4RjJtW"],
+      ["การหาอนุพันธ์ของฟังก์ชันลอการิทึม", "9XqdF3pQSRFifgqYc"],
+      ["การหาอนุพันธ์ของฟังก์ชันเลขชี้กำลัง", "WFziwhvF55a1xVIkb"],
+      ["การหาอนุพันธ์ของฟังก์ชันตรีโกณมิติและไฮเปอร์โบลิก", "CcG1CR6a4kZzDt3x4"],
+      ["การหาอนุพันธ์ของฟังก์ชันตรีโกณมิติผกผัน", "pcQ8z4PcZUpkLk5u8"],
+      ["การหาอนุพันธ์อันดับสาม", "QFIciFsv7ii8nBY7H"],
+      ["การหาอนุพันธ์โดยใช้กฎลูกโซ่", "yrjnWOsk4CGkYRbGG"],
+      ["การหาสมการเส้นสัมผัสและเส้นปกติ", "ZnzDP0EFovgpWlJgm"],
+      ["การหาค่าเชิงอนุพันธ์", "T1L3Z5av4dn3v6vgA"],
+      ["การประมาณค่า", "5velgnbgrRKNVp8P0"]
+    ]},
+    { name: "หลักเกณฑ์ของโลปิตาล", items: [
+      [M`การหาลิมิตโดยใช้หลักเกณฑ์ของโลปิตาล รูปแบบยังไม่กำหนด \(\frac{0}{0}\)`, "Uno3ZxjZoHvvmUwVB"],
+      [M`การหาลิมิตโดยใช้หลักเกณฑ์ของโลปิตาล รูปแบบยังไม่กำหนด \(\frac{\infty}{\infty}\)`, "ogpPmPf1zcCHeysjE"],
+      [M`การหาลิมิตโดยใช้หลักเกณฑ์ของโลปิตาล รูปแบบยังไม่กำหนด \(\infty\cdot 0\)`, "MFtrlVxqRvYAcSpmr"]
+    ]}
+  ];
+
+  document.getElementById("geogebra-cards").innerHTML = geogebra.map(function(g, i){
+    return card("GGB " + pad(i + 1), "GeoGebra", "t-ggb", g.title, g.desc, g.url, "เปิดใน GeoGebra", i);
+  }).join("");
+
+  var n = 0;
+  document.getElementById("exam-groups").innerHTML = exam.map(function(g){
+    return '<div class="exam-group"><h3 class="group-title">' + g.name + '<span class="cnt">' + g.items.length + ' ชุด</span></h3>' +
+      '<div class="cards mini">' + g.items.map(function(it, i){
+        n++;
+        return card("MID " + pad(n), "AI", "t-ai", it[0], "", "https://share.google/aimode/" + it[1], "เปิดแนวข้อสอบ", i);
+      }).join("") + '</div></div>';
+  }).join("");
+
+  if (window.renderMath) window.renderMath();
+})();
+</script>
+
 </body>
 </html>
