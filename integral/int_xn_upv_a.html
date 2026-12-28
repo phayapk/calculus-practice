@@ -2,7 +2,7 @@
 <html lang="th" data-theme="light">
 <head>
 <meta charset="utf-8">
-<!-- ===== Calculus Practice v3: ปุ่มบ้าน + หน้ารอโหลด (ใช้ได้ทุกไฟล์) ===== -->
+<!-- ===== Calculus Practice v4: ปุ่มบ้าน + หน้ารอโหลด + กันสูตรค้าง (ใช้ได้ทุกไฟล์) ===== -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <style>
 /* ---- หน้ารอโหลด ---- */
@@ -60,7 +60,26 @@ html:not(.cp-stack) #hdr{padding-top:max(6px,env(safe-area-inset-top)) !importan
 (function(){
   var d = document, root = d.documentElement;
 
-  /* ---------- 1) หน้ารอโหลด: ซ่อนโค้ดสูตรจนแสดงผลเสร็จ ---------- */
+  /* ---------- 0) โหลด MathJax สำรอง ถ้าลิงก์ในไฟล์เสียหรือโหลดไม่ได้ ---------- */
+  var MJ_URL = "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js", injected = false;
+  function mjReady(){ return !!(window.MathJax && MathJax.version); }
+  function loadMJ(){
+    if (injected || mjReady()) return; injected = true;
+    var s = d.createElement("script"); s.src = MJ_URL; s.async = true; s.id = "cp-mathjax";
+    (d.head || root).appendChild(s);
+  }
+  window.addEventListener("error", function(e){
+    var el = e.target;
+    if (el && el.tagName === "SCRIPT" && /mathjax/i.test(el.src || "")) loadMJ();
+  }, true);
+  setTimeout(function(){
+    if (mjReady()) return;
+    var ss = d.getElementsByTagName("script"), ok = false;
+    for (var i = 0; i < ss.length; i++) if (/mathjax.*\/es5\/tex-/i.test(ss[i].src || "")) ok = true;
+    if (!ok) loadMJ();
+  }, 1500);
+
+  /* ---------- 1) หน้ารอโหลด + แปลงสูตรที่ค้าง ---------- */
   var th = null;
   try { th = localStorage.getItem("theme"); } catch(e){}
   if (!th) th = (window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches) ? "light" : "dark";
@@ -68,8 +87,20 @@ html:not(.cp-stack) #hdr{padding-top:max(6px,env(safe-area-inset-top)) !importan
   root.classList.add("cp-wait");
 
   var MAX_WAIT = 2500;   /* รอนานสุด 2.5 วินาที */
-  var t0 = Date.now(), shown = false;
+  var t0 = Date.now(), shown = false, rescued = 0;
   var mj = d.getElementsByTagName("mjx-container"), last = -1, same = 0;
+
+  function hasRaw(){
+    var b = d.body; if (!b) return false;
+    var s = b.innerText || "";
+    return s.indexOf("\\(") > -1 || s.indexOf("\\[") > -1;
+  }
+  function rescue(){   /* มีสูตรค้างเป็นโค้ด ให้ MathJax แปลงให้ */
+    if (rescued >= 3 || !window.MathJax || !MathJax.typesetPromise || !hasRaw()) return false;
+    rescued++;
+    MathJax.typesetPromise([d.body]).catch(function(){});
+    return true;
+  }
   function show(){
     if (shown) return; shown = true;
     root.classList.remove("cp-wait"); root.classList.add("cp-show");
@@ -77,14 +108,26 @@ html:not(.cp-stack) #hdr{padding-top:max(6px,env(safe-area-inset-top)) !importan
   }
   (function tick(){
     if (shown) return;
-    if (window.MathJax && MathJax.version){
-      var n = mj.length;                       /* นับจำนวนสูตรที่แสดงผลแล้ว */
-      if (n === last){ if (++same >= (n ? 3 : 6)) return show(); }
-      else { last = n; same = 0; }
+    if (mjReady()){
+      var n = mj.length;
+      if (n === last){
+        if (++same >= (n ? 3 : 6)){
+          if (rescue()) same = 0; else return show();
+        }
+      } else { last = n; same = 0; }
     }
-    if (Date.now() - t0 > MAX_WAIT) return show();
+    if (Date.now() - t0 > MAX_WAIT){ show(); return; }
     setTimeout(tick, 60);
   })();
+  /* หลังเปิดหน้าแล้ว ถ้า MathJax มาช้า (เช่นโหลดสำรอง) ตามแปลงสูตรที่ค้างให้อีก 10 วินาที */
+  (function late(k){
+    if (k > 20) return;
+    setTimeout(function(){
+      if (shown && mjReady() && mj.length === last){ rescue(); }
+      last = mj.length;
+      late(k + 1);
+    }, 500);
+  })(0);
   window.addEventListener("pageshow", function(e){ if (e.persisted) show(); });
 
   /* ---------- 2) ปุ่มบ้าน ---------- */
@@ -97,7 +140,6 @@ html:not(.cp-stack) #hdr{padding-top:max(6px,env(safe-area-inset-top)) !importan
     el.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.2 12 3l9 7.2V20a1 1 0 0 1-1 1h-5v-6.5H9V21H4a1 1 0 0 1-1-1z"/></svg>';
     return el;
   }
-  /* ลบปุ่มบ้านเวอร์ชันเก่า (rh-) และคืนโครงสร้างเดิม */
   function cleanOld(){
     var w = d.querySelectorAll(".rh-titlewrap");
     for (var i = 0; i < w.length; i++){
@@ -119,7 +161,6 @@ html:not(.cp-stack) #hdr{padding-top:max(6px,env(safe-area-inset-top)) !importan
     }
     return null;
   }
-  /* ปุ่มเครื่องมืออยู่ใต้หัวเรื่อง = จอแคบ */
   function layout(){
     queued = false;
     if (!t || !a.parentNode) return;
@@ -141,7 +182,7 @@ html:not(.cp-stack) #hdr{padding-top:max(6px,env(safe-area-inset-top)) !importan
     t = nt;
     if (a.parentNode !== t) t.insertBefore(a, t.firstChild);
     if (!t.classList.contains("cp-title")) t.classList.add("cp-title");
-    var c = getComputedStyle(t).color;   /* หัวเรื่องตัวอักษรไล่สี ให้ไอคอนเป็นสีขาว */
+    var c = getComputedStyle(t).color;
     a.style.color = (c === "transparent" || /,\s*0\)$/.test(c)) ? "#fff" : "";
     schedule();
   }
