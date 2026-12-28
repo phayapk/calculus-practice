@@ -50,6 +50,12 @@
   ].join("\n");
   var st = d.createElement("style"); st.id = "cp-style"; st.textContent = CSS;
   (d.head || root).appendChild(st);
+    /* ไอคอนแท็บ (แก้ favicon.ico 404) */
+  if (!d.querySelector('link[rel~="icon"]')){
+    var ic = d.createElement("link"); ic.rel = "icon";
+    ic.href = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23a855f7'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='46' font-size='40' text-anchor='middle' fill='white' font-family='Georgia,serif' font-style='italic'%3E%E2%88%82%3C/text%3E%3C/svg%3E";
+    (d.head || root).appendChild(ic);
+  }
   root.classList.add("cp-wait");
 
   /* ---------- 1) ตัวแปลงสูตร: รับคำสั่งแบบ MathJax แล้วใช้ KaTeX วาด ---------- */

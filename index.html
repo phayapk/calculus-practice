@@ -22,7 +22,8 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500&family=Kanit:wght@300;500&display=block" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23a855f7'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='46' font-size='40' text-anchor='middle' fill='white' font-family='Georgia,serif' font-style='italic'%3E%E2%88%82%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
@@ -278,6 +279,25 @@ footer .lbl{font-weight:600}
 .cards.mini .card h3{font-size:1rem;line-height:1.6;margin-bottom:.8rem;flex:1}
 </style>
 
+<style>
+/* ===== ส่วนหัวใหม่ ===== */
+.hero h1{line-height:1.25}
+.hero h1 .hero-big{display:block;font-size:min(3em,20vw);line-height:1.2;padding:.06em 0 .12em}
+.hero h1 .hero-sub{display:block;font-size:.7em;font-weight:600;margin-top:.1em}
+.hero p.lead{font-size:clamp(1.05rem,2.4vw,1.25rem);font-weight:500}
+.nav-links a{white-space:nowrap}
+
+/* ===== เครดิตบรรทัดเดียว (ฟอนต์ Kanit) ===== */
+footer .credit{font-family:'Kanit','IBM Plex Sans Thai',sans-serif;font-weight:300;font-size:.85rem;letter-spacing:.01em;
+  display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.2rem .6rem;margin:0}
+footer .credit b{font-weight:500;color:var(--text)}
+footer .credit .sep{opacity:.5}
+@media (max-width:700px){
+  footer .credit{flex-direction:column;gap:.15rem}
+  footer .credit .sep{display:none}
+}
+</style>
+
 </head>
 <body>
 
@@ -297,6 +317,8 @@ footer .lbl{font-weight:600}
         <div class="nav-links">
           <a href="#derivative">อนุพันธ์</a>
           <a href="#integral">ปริพันธ์</a>
+          <a href="#geogebra">GeoGebra</a>
+          <a href="#exam">แนวข้อสอบ</a>
         </div>
         <button class="theme-btn" id="themeBtn" type="button" aria-label="สลับโหมดมืด/สว่าง" title="สลับโหมดมืด/สว่าง">
           <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
@@ -310,9 +332,8 @@ footer .lbl{font-weight:600}
 <main class="container" id="top">
 
   <header class="hero">
-    <span class="badge">✨ ฝึกฟรี · สุ่มโจทย์ใหม่ได้ · มีเฉลยทุกข้อ</span>
-    <h1>ฝึกโจทย์<span class="grad">แคลคูลัส</span><br>อนุพันธ์และปริพันธ์</h1>
-    <p class="lead">สร้างโจทย์อัตโนมัติพร้อมเฉลยละเอียด ฝึกได้ทุกที่ ทุกเวลา ทุกอุปกรณ์</p>
+    <h1><span class="grad hero-big">แคลคูลัส</span><span class="hero-sub">แหล่งรวมแบบฝึกหัดพิชิตข้อสอบ</span></h1>
+    <p class="lead">ฝึกทุกวัน เก่งขึ้นทุกวัน</p>
 
     <div class="teacher">
       <div class="avatar" aria-hidden="true">
@@ -325,11 +346,6 @@ footer .lbl{font-weight:600}
       </div>
     </div>
 
-    <div class="stats">
-      <div class="stat"><b id="derivative-count">3</b><span>ชุดอนุพันธ์</span></div>
-      <div class="stat"><b id="integral-count">6</b><span>ชุดปริพันธ์</span></div>
-      <div class="stat"><b>∞</b><span>โจทย์ไม่จำกัด</span></div>
-    </div>
   </header>
 
   <div class="tabs" role="tablist">
@@ -404,9 +420,13 @@ footer .lbl{font-weight:600}
 
 <footer>
   <div class="container">
-    <div class="copy">Copyright 2026 Assoc. Prof. Phayap Katchang, Ph.D., RMUTL Tak. All rights reserved.</div>
-    <div><span class="lbl">Prompt :</span> รศ.ดร.พายัพ เกตุชั่ง มทร.ล้านนา ตาก</div>
-    <div><span class="lbl">AI Code Generator :</span> Claude Opus 5.5</div>
+    <p class="credit">
+      <span>Copyright 2026 Assoc. Prof. Phayap Katchang, Ph.D., RMUTL Tak. All rights reserved.</span>
+      <span class="sep">·</span>
+      <span><b>Prompt:</b> รศ.ดร.พายัพ เกตุชั่ง มทร.ล้านนา ตาก</span>
+      <span class="sep">·</span>
+      <span><b>AI Code Generator:</b> Claude Opus 5.5</span>
+    </p>
   </div>
 </footer>
 
@@ -501,7 +521,6 @@ function render(type){
       '<span class="go">เริ่มทำแบบฝึกหัด ' + arrow + '</span>' +
     '</a>';
   }).join("");
-  document.getElementById(type + "-count").textContent = exercises[type].length;
 }
 render("derivative");
 render("integral");
@@ -579,7 +598,7 @@ document.getElementById("themeBtn").addEventListener("click", function(){
       ["ความต่อเนื่องของฟังก์ชัน", "5LU7rKeXDjldxqdAS"],
       ["ใช้ความต่อเนื่องของฟังก์ชันหาค่าต่าง ๆ", "LBretYVjFjpD9BmV2"]
     ]},
-    { name: "อนุพันธ์และการประยุกต์", items: [
+    { name: "อนุพันธ์", items: [
       ["การหาอนุพันธ์ของฟังก์ชันพหุนาม", "o3WOpglHkGlMtwDOv"],
       ["การหาอนุพันธ์ของฟังก์ชันติดกรณฑ์", "dI3VfvAMPGewO2YaF"],
       ["การหาอนุพันธ์โดยใช้สูตรผลคูณ", "GcL7mu79wJk49reG9"],
@@ -591,30 +610,33 @@ document.getElementById("themeBtn").addEventListener("click", function(){
       ["การหาอนุพันธ์ของฟังก์ชันตรีโกณมิติและไฮเปอร์โบลิก", "CcG1CR6a4kZzDt3x4"],
       ["การหาอนุพันธ์ของฟังก์ชันตรีโกณมิติผกผัน", "pcQ8z4PcZUpkLk5u8"],
       ["การหาอนุพันธ์อันดับสาม", "QFIciFsv7ii8nBY7H"],
-      ["การหาอนุพันธ์โดยใช้กฎลูกโซ่", "yrjnWOsk4CGkYRbGG"],
+      ["การหาอนุพันธ์โดยใช้กฎลูกโซ่", "yrjnWOsk4CGkYRbGG"]
+    ]},
+    { name: "การประยุกต์และหลักเกณฑ์ของโลปิตาล", items: [
       ["การหาสมการเส้นสัมผัสและเส้นปกติ", "ZnzDP0EFovgpWlJgm"],
       ["การหาค่าเชิงอนุพันธ์", "T1L3Z5av4dn3v6vgA"],
-      ["การประมาณค่า", "5velgnbgrRKNVp8P0"]
-    ]},
-    { name: "หลักเกณฑ์ของโลปิตาล", items: [
+      ["การประมาณค่า", "5velgnbgrRKNVp8P0"],
       [M`การหาลิมิตโดยใช้หลักเกณฑ์ของโลปิตาล รูปแบบยังไม่กำหนด \(\frac{0}{0}\)`, "Uno3ZxjZoHvvmUwVB"],
       [M`การหาลิมิตโดยใช้หลักเกณฑ์ของโลปิตาล รูปแบบยังไม่กำหนด \(\frac{\infty}{\infty}\)`, "ogpPmPf1zcCHeysjE"],
       [M`การหาลิมิตโดยใช้หลักเกณฑ์ของโลปิตาล รูปแบบยังไม่กำหนด \(\infty\cdot 0\)`, "MFtrlVxqRvYAcSpmr"]
     ]}
   ];
 
-  document.getElementById("geogebra-cards").innerHTML = geogebra.map(function(g, i){
-    return card("GGB " + pad(i + 1), "GeoGebra", "t-ggb", g.title, g.desc, g.url, "เปิดใน GeoGebra", i);
-  }).join("");
-
-  var n = 0;
   document.getElementById("exam-groups").innerHTML = exam.map(function(g){
-    return '<div class="exam-group"><h3 class="group-title">' + g.name + '<span class="cnt">' + g.items.length + ' ชุด</span></h3>' +
+    return '<div class="exam-group"><h3 class="group-title">' + g.name + '</h3>' +
       '<div class="cards mini">' + g.items.map(function(it, i){
         n++;
         return card("MID " + pad(n), "AI", "t-ai", it[0], "", "https://share.google/aimode/" + it[1], "เปิดแนวข้อสอบ", i);
       }).join("") + '</div></div>';
   }).join("");
+
+  /* กดเมนูด้านบนแล้วกลับไปแท็บ "ทั้งหมด" ส่วนที่เลือกจะได้ไม่ถูกซ่อน */
+  [].forEach.call(document.querySelectorAll(".nav-links a"), function(l){
+    l.addEventListener("click", function(){
+      var all = document.querySelector('.tab[data-filter="all"]');
+      if (all && !all.classList.contains("active")) all.click();
+    });
+  });
 
   if (window.renderMath) window.renderMath();
 })();
