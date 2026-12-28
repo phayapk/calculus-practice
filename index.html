@@ -299,21 +299,23 @@ footer .credit .sep{opacity:.5}
 </style>
 
 <style>
-/* ===== แคลคูลัส: ไล่สีรุ้งสีสด ===== */
+/* ===== แคลคูลัส: สีรุ้ง 7 สี เลื่อนไหล ===== */
 .hero h1 .hero-big{
-  background:linear-gradient(90deg,
-    #ff1744 0%,   /* แดง */
-    #ff9100 17%,  /* ส้ม */
-    #ffea00 33%,  /* เหลือง */
-    #00e676 50%,  /* เขียว */
-    #00b0ff 67%,  /* ฟ้า */
-    #651fff 83%,  /* คราม */
-    #d500f9 100%  /* ม่วง */
-  ) !important;
+  background-image:linear-gradient(90deg,
+    #ff1744, #ff9100, #ffea00, #00e676, #00b0ff, #3d5afe, #d500f9,
+    #ff1744, #ff9100, #ffea00, #00e676, #00b0ff, #3d5afe, #d500f9,
+    #ff1744) !important;
+  background-size:200% 100% !important;
+  background-position:0% 50%;
   -webkit-background-clip:text !important;background-clip:text !important;
   -webkit-text-fill-color:transparent !important;color:transparent !important;
-  filter:saturate(1.15) drop-shadow(0 4px 18px rgba(255,255,255,.08));
+  animation:cp-rainbow 8s linear infinite;
 }
+@keyframes cp-rainbow{
+  from{background-position:0% 50%}
+  to{background-position:100% 50%}
+}
+@media (prefers-reduced-motion:reduce){ .hero h1 .hero-big{animation:none} }
 </style>
 
 </head>
@@ -597,6 +599,7 @@ document.getElementById("themeBtn").addEventListener("click", function(){
       '<span class="go">' + go + ' ' + ext + '</span></a>';
   }
 
+  /* ---------- GeoGebra ---------- */
   var geogebra = [
     { title: M`การหาค่าลิมิตในรูปแบบ \(\frac{0}{0}\) และ \(\frac{c}{0},\ c\neq 0\)`, desc: "แบบฝึกหัดโต้ตอบเรื่องการหาค่าลิมิต", url: "https://www.geogebra.org/m/ket5w3ph" },
     { title: "การหาอนุพันธ์ สูตรที่ 1–9", desc: "แบบฝึกหัดโต้ตอบเรื่องการหาอนุพันธ์ด้วยสูตรที่ 1–9", url: "https://www.geogebra.org/m/khepjw5p" },
@@ -604,7 +607,11 @@ document.getElementById("themeBtn").addEventListener("click", function(){
     { title: "การหาปริพันธ์โดยใช้สูตร", desc: "แบบฝึกหัดโต้ตอบเรื่องการหาปริพันธ์", url: "https://www.geogebra.org/m/xbcwrpx6" },
     { title: "เมทริกซ์", desc: "แบบฝึกหัดโต้ตอบเรื่องเมทริกซ์", url: "https://www.geogebra.org/m/sfuen26s" }
   ];
+  document.getElementById("geogebra-cards").innerHTML = geogebra.map(function(g, i){
+    return card("GGB " + pad(i + 1), "GeoGebra", "t-ggb", g.title, g.desc, g.url, "เปิดใน GeoGebra", i);
+  }).join("");
 
+  /* ---------- แนวข้อสอบกลางภาค (3 กลุ่ม 26 ชุด) ---------- */
   var exam = [
     { name: "ฟังก์ชัน ลิมิต และความต่อเนื่อง", items: [
       ["การหาค่าของฟังก์ชันแบบมีเงื่อนไข", "kLylJQqCVXgy2775k"],
@@ -639,7 +646,6 @@ document.getElementById("themeBtn").addEventListener("click", function(){
       [M`การหาลิมิตโดยใช้หลักเกณฑ์ของโลปิตาล รูปแบบยังไม่กำหนด \(\infty\cdot 0\)`, "MFtrlVxqRvYAcSpmr"]
     ]}
   ];
-
   var n = 0;
   document.getElementById("exam-groups").innerHTML = exam.map(function(g){
     return '<div class="exam-group"><h3 class="group-title">' + g.name + '</h3>' +
