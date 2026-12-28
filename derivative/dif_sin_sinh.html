@@ -1,0 +1,1875 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<!-- ===== Calculus Practice v3: ปุ่มบ้าน + หน้ารอโหลด (ใช้ได้ทุกไฟล์) ===== -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<style>
+/* ---- หน้ารอโหลด ---- */
+html.cp-wait body{opacity:0 !important}
+html.cp-wait::before{content:"";position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483646;background:#0b1020}
+html.cp-wait::after{content:"";position:fixed;z-index:2147483647;top:50%;left:50%;width:46px;height:46px;margin:-23px 0 0 -23px;
+  border-radius:50%;border:4px solid rgba(255,255,255,.14);border-top-color:#a855f7;border-right-color:#22d3ee;animation:cp-spin .8s linear infinite}
+html.cp-wait[data-cp-theme="light"]::before{background:#f4f6fb}
+html.cp-wait[data-cp-theme="light"]::after{border-color:rgba(15,23,42,.1);border-top-color:#6366f1;border-right-color:#f472b6}
+html.cp-show body{animation:cp-fade .3s ease-out}
+@keyframes cp-spin{to{transform:rotate(360deg)}}
+@keyframes cp-fade{from{opacity:0}to{opacity:1}}
+
+/* ---- ปุ่มบ้าน: จอกว้างอยู่หน้าหัวเรื่อง ---- */
+:where(.cp-hdr){position:relative}
+.cp-home{
+  display:inline-flex !important;align-items:center;justify-content:center;vertical-align:middle;flex:0 0 auto;
+  width:46px;height:46px;margin:0 12px 0 0;padding:0;border-radius:50%;box-sizing:border-box;
+  color:inherit;text-decoration:none;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  background:rgba(127,127,127,.16);background:color-mix(in srgb,currentColor 14%,transparent);
+  border:1.5px solid rgba(127,127,127,.4);border-color:color-mix(in srgb,currentColor 38%,transparent);
+  transition:transform .3s cubic-bezier(.2,.8,.2,1),border-color .3s,box-shadow .3s;
+}
+.cp-home svg{width:26px !important;height:26px !important;display:block;flex-shrink:0}
+@media (hover:hover) and (pointer:fine){
+  .cp-home:hover{transform:translateY(-2px) scale(1.06);border-color:currentColor;box-shadow:0 8px 20px -6px rgba(0,0,0,.45)}
+}
+.cp-home:active{transform:scale(.92)}
+.cp-home:focus-visible{outline:3px solid #22d3ee;outline-offset:3px}
+
+/* ---- จอแคบ (ปุ่มเครื่องมือลงไปแถวล่าง): ปุ่มบ้านชิดซ้าย หัวเรื่องอยู่กลาง ---- */
+html.cp-stack .cp-home{position:absolute !important;right:auto !important;left:max(10px,env(safe-area-inset-left)) !important;
+  margin:0 !important;width:36px;height:36px;z-index:5}
+html.cp-stack .cp-home svg{width:21px !important;height:21px !important}
+html.cp-stack .cp-title{padding-left:46px !important;padding-right:46px !important;box-sizing:border-box}
+@media (max-width:360px){
+  html.cp-stack .cp-home{width:32px;height:32px;left:6px !important}
+  html.cp-stack .cp-home svg{width:18px !important;height:18px !important}
+  html.cp-stack .cp-title{padding-left:40px !important;padding-right:40px !important}
+}
+
+/* ---- ไฟล์ที่ใช้ #hdr / #htitle (int_arc): ขยายแถบหัวเรื่องไม่ให้ปุ่มถูกตัด ---- */
+#hdr #htitle{max-height:none !important;margin-top:0 !important;margin-bottom:0 !important}
+html:not(.cp-stack) #hdr #htitle{min-height:52px}
+html:not(.cp-stack) #hdr{padding-top:max(6px,env(safe-area-inset-top)) !important;padding-bottom:6px !important}
+
+@media print{
+  .cp-home{display:none !important}
+  html.cp-stack .cp-title{padding-left:0 !important;padding-right:0 !important}
+  html.cp-wait body{opacity:1 !important}
+  html.cp-wait::before,html.cp-wait::after{display:none}
+}
+</style>
+<script>
+(function(){
+  var d = document, root = d.documentElement;
+
+  /* ---------- 1) หน้ารอโหลด: ซ่อนโค้ดสูตรจนแสดงผลเสร็จ ---------- */
+  var th = null;
+  try { th = localStorage.getItem("theme"); } catch(e){}
+  if (!th) th = (window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches) ? "light" : "dark";
+  root.setAttribute("data-cp-theme", th);
+  root.classList.add("cp-wait");
+
+  var MAX_WAIT = 2500;   /* รอนานสุด 2.5 วินาที */
+  var t0 = Date.now(), shown = false;
+  var mj = d.getElementsByTagName("mjx-container"), last = -1, same = 0;
+  function show(){
+    if (shown) return; shown = true;
+    root.classList.remove("cp-wait"); root.classList.add("cp-show");
+    if (window.__cpLayout) window.__cpLayout();
+  }
+  (function tick(){
+    if (shown) return;
+    if (window.MathJax && MathJax.version){
+      var n = mj.length;                       /* นับจำนวนสูตรที่แสดงผลแล้ว */
+      if (n === last){ if (++same >= (n ? 3 : 6)) return show(); }
+      else { last = n; same = 0; }
+    }
+    if (Date.now() - t0 > MAX_WAIT) return show();
+    setTimeout(tick, 60);
+  })();
+  window.addEventListener("pageshow", function(e){ if (e.persisted) show(); });
+
+  /* ---------- 2) ปุ่มบ้าน ---------- */
+  var HOME = "../index.html", hdr, t, a, queued = false;
+
+  function build(){
+    var el = d.createElement("a");
+    el.className = "cp-home"; el.href = HOME;
+    el.setAttribute("aria-label", "กลับหน้าหลัก"); el.title = "กลับหน้าหลัก";
+    el.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.2 12 3l9 7.2V20a1 1 0 0 1-1 1h-5v-6.5H9V21H4a1 1 0 0 1-1-1z"/></svg>';
+    return el;
+  }
+  /* ลบปุ่มบ้านเวอร์ชันเก่า (rh-) และคืนโครงสร้างเดิม */
+  function cleanOld(){
+    var w = d.querySelectorAll(".rh-titlewrap");
+    for (var i = 0; i < w.length; i++){
+      var p = w[i].parentNode;
+      while (w[i].firstChild) p.insertBefore(w[i].firstChild, w[i]);
+      p.removeChild(w[i]);
+    }
+    var o = d.querySelectorAll("a.rh-home");
+    for (var j = 0; j < o.length; j++) o[j].parentNode.removeChild(o[j]);
+  }
+  function findTitle(){
+    return hdr.querySelector("h1") || hdr.querySelector("#htitle,.htitle,.app-title,.apptitle,.bd,.brand");
+  }
+  function firstTool(){
+    var bs = hdr.querySelectorAll("button");
+    for (var i = 0; i < bs.length; i++){
+      if (t && t.contains(bs[i])) continue;
+      if (bs[i].getBoundingClientRect().height > 0) return bs[i];
+    }
+    return null;
+  }
+  /* ปุ่มเครื่องมืออยู่ใต้หัวเรื่อง = จอแคบ */
+  function layout(){
+    queued = false;
+    if (!t || !a.parentNode) return;
+    root.classList.remove("cp-stack");
+    a.style.top = "";
+    var b = firstTool(), stack;
+    if (b) stack = b.getBoundingClientRect().top >= t.getBoundingClientRect().bottom - 4;
+    else stack = window.innerWidth <= 820;
+    if (!stack) return;
+    root.classList.add("cp-stack");
+    var op = a.offsetParent || hdr, r0 = op.getBoundingClientRect(), r1 = t.getBoundingClientRect();
+    a.style.top = (r1.top - r0.top - op.clientTop + (r1.height - a.offsetHeight) / 2) + "px";
+  }
+  function schedule(){ if (queued) return; queued = true; requestAnimationFrame(layout); }
+  window.__cpLayout = schedule;
+
+  function ensure(){
+    var nt = findTitle(); if (!nt) return;
+    t = nt;
+    if (a.parentNode !== t) t.insertBefore(a, t.firstChild);
+    if (!t.classList.contains("cp-title")) t.classList.add("cp-title");
+    var c = getComputedStyle(t).color;   /* หัวเรื่องตัวอักษรไล่สี ให้ไอคอนเป็นสีขาว */
+    a.style.color = (c === "transparent" || /,\s*0\)$/.test(c)) ? "#fff" : "";
+    schedule();
+  }
+  function init(){
+    cleanOld();
+    hdr = d.querySelector("header"); if (!hdr) return;
+    hdr.classList.add("cp-hdr");
+    a = build();
+    ensure();
+    if (window.MutationObserver) new MutationObserver(ensure).observe(hdr, { childList:true, subtree:true });
+    window.addEventListener("resize", schedule);
+    window.addEventListener("orientationchange", schedule);
+    if (window.ResizeObserver) new ResizeObserver(schedule).observe(hdr);
+    if (d.fonts && d.fonts.ready) d.fonts.ready.then(schedule);
+  }
+  if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", init); else init();
+})();
+</script>
+<!-- ===== จบ Calculus Practice ===== -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4a2f08">
+<title>การหาอนุพันธ์ของฟังก์ชันตรีโกณมิติและฟังก์ชันไฮเปอร์โบลิก</title>
+<script>
+(function(){try{var o=JSON.parse(localStorage.getItem('rmutl.deriv.trighyp.v2')||'{}');if(o&&o.S&&o.S.theme==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600&family=Sarabun:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<script>
+/* ===== MathJax: d/dx ตัวตรงตาม ISO ===== */
+window.MathJax = {
+  tex: {
+    inlineMath: [['\\(','\\)']],
+    displayMath: [['\\[','\\]']],
+    macros: {
+      ddx:  '\\frac{\\mathrm{d}}{\\mathrm{d}x}',
+      dydx: '\\frac{\\mathrm{d}y}{\\mathrm{d}x}',
+      dudx: '\\frac{\\mathrm{d}u}{\\mathrm{d}x}',
+      dd:   ['\\frac{\\mathrm{d}#1}{\\mathrm{d}x}', 1],
+      sech: '\\operatorname{sech}',
+      csch: '\\operatorname{csch}',
+      arccot: '\\operatorname{arccot}',
+      arcsec: '\\operatorname{arcsec}',
+      arccsc: '\\operatorname{arccsc}'
+    }
+  },
+  svg: { fontCache: 'global', displayAlign: 'left', displayIndent: '0' },
+  options: { enableMenu: false, ignoreHtmlClass: 'tex2jax_ignore' },
+  startup: {
+    typeset: false,
+    ready: function(){
+      MathJax.startup.defaultReady();
+      MathJax.startup.promise.then(function(){
+        window.__mjOK = true;
+        document.dispatchEvent(new Event('mj-ready'));
+      });
+    }
+  }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"
+  onerror="window.__mjFail=true;var w=document.getElementById('mjWarn');if(w)w.hidden=false;"></script>
+<style>
+:root{
+  --hh:64px; --sbw:clamp(300px,26vw,390px);
+  --brown-9:#2e1d05; --brown-8:#4a2f08; --brown-7:#5e3d0d; --brown-6:#7a5216;
+  --gold:#c99a2e; --gold-l:#e6c25a; --yellow:#f7dc80;
+  --bg:#f3ead4; --panel:#fff8e8; --paper:#ffffff; --ink:#2b1d0a; --muted:#7b6646;
+  --line:#e4d3a8; --soft:#fcf5e2; --rule:#b39a68;
+  --shadow:0 8px 28px rgba(74,47,8,.13);
+  --font:'Sarabun','Prompt',system-ui,-apple-system,'Segoe UI','Leelawadee UI','Thonburi',sans-serif;
+  --hfont:'Prompt','Sarabun',system-ui,-apple-system,'Segoe UI','Leelawadee UI',sans-serif;
+}
+[data-theme="dark"]{
+  --bg:#130d06; --panel:#1e150b; --paper:#1a1209; --ink:#f3e6c6; --muted:#c7ad7d;
+  --line:#47361d; --soft:#271c0e; --rule:#7a6238;
+  --shadow:0 8px 28px rgba(0,0,0,.55);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.55;min-height:100vh;-webkit-tap-highlight-color:transparent;overflow-x:hidden}
+body.lock{overflow:hidden}
+button{font-family:inherit;touch-action:manipulation;cursor:pointer}
+[hidden]{display:none!important}
+
+/* ===== Top bar ===== */
+.topbar{position:sticky;top:0;z-index:60;display:flex;align-items:center;flex-wrap:nowrap;gap:clamp(6px,1vw,16px);
+  padding:2px clamp(8px,1.5vw,24px);
+  padding-top:max(env(safe-area-inset-top),2px);
+  padding-left:max(env(safe-area-inset-left),clamp(8px,1.5vw,24px));
+  padding-right:max(env(safe-area-inset-right),clamp(8px,1.5vw,24px));
+  background:linear-gradient(180deg,#5d3c0c 0%,#3f2806 100%);color:#fff;border-bottom:2px solid var(--gold);
+  box-shadow:0 3px 14px rgba(40,24,3,.35)}
+.brand{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:10px}
+.logo{flex:0 0 auto;display:grid;place-items:center;width:clamp(28px,2.4vw,38px);height:clamp(28px,2.4vw,38px);border-radius:50%;
+  background:radial-gradient(circle at 30% 30%,#ffe9a6,#c99a2e 70%);color:#3a2505;font-family:var(--hfont);font-weight:600;font-size:clamp(9px,.8vw,12px);box-shadow:0 0 0 2px rgba(247,220,128,.35)}
+.brand h1{margin:0;font-family:var(--hfont);font-weight:600;font-size:clamp(12px,1.5vw,24px);line-height:1.25;color:#fff1c9;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.2px}
+.tools{flex:0 0 auto;display:grid;grid-template-columns:repeat(5,clamp(100px,9.2vw,138px));align-items:stretch;gap:clamp(4px,.5vw,9px)}
+.tbtn{width:100%;min-height:clamp(38px,3.1vw,46px);display:inline-flex;align-items:center;justify-content:center;gap:.42em;font-family:var(--hfont);font-weight:500;font-size:clamp(13.5px,1.2vw,18.5px);
+  padding:.48em .65em;border-radius:999px;border:1px solid rgba(247,220,128,.55);background:rgba(255,255,255,.07);color:#fbe9b7;white-space:nowrap;
+  transition:background .15s,transform .1s,border-color .15s}
+.tbtn svg{width:1.15em;height:1.15em;flex:0 0 auto}
+.tbtn .ic{display:inline-flex}
+.tbtn:hover{background:rgba(247,220,128,.18);border-color:#f7dc80}
+.tbtn:active{transform:scale(.97)}
+.tbtn:focus-visible{outline:2px solid #f7dc80;outline-offset:2px}
+.tbtn.primary{background:linear-gradient(180deg,#f4d77f,#c99a2e);color:#3a2505;border-color:#f7dc80;font-weight:600}
+.tbtn.primary:hover{background:linear-gradient(180deg,#ffe49a,#d6a835)}
+.tbtn.on{background:rgba(247,220,128,.25)}
+
+/* ===== Layout ===== */
+.app{display:grid;grid-template-columns:var(--sbw) minmax(0,1fr);align-items:start}
+.app.closed{grid-template-columns:minmax(0,1fr)}
+.app.closed .sidebar{display:none}
+.sidebar{position:sticky;top:var(--hh);height:calc(100vh - var(--hh));height:calc(100dvh - var(--hh));overflow-y:auto;overscroll-behavior:contain;
+  background:var(--panel);border-right:1px solid var(--line);padding:0 12px calc(16px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.backdrop{display:none;position:fixed;left:0;right:0;bottom:0;top:var(--hh);background:rgba(20,12,3,.45);z-index:40}
+.main{min-width:0;padding:clamp(8px,1.6vw,24px);padding-bottom:calc(clamp(8px,1.6vw,24px) + env(safe-area-inset-bottom))}
+
+/* ===== Sidebar ===== */
+/* หัวหน้าต่างการตั้งค่า + ปุ่มปิด: ตรึงไว้ด้านบนเสมอ */
+.sb-head{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin:0 -12px 8px;padding:6px 12px;background:var(--panel);border-bottom:2px solid var(--gold);
+  box-shadow:0 6px 12px -8px rgba(74,47,8,.45)}
+.sb-title{display:flex;align-items:center;gap:6px;font-family:var(--hfont);font-weight:600;font-size:15.5px;line-height:1.2;color:var(--brown-7)}
+[data-theme="dark"] .sb-title{color:var(--gold-l)}
+.sb-title svg{width:18px;height:18px}
+.xbtn{flex:0 0 auto;border:1px solid var(--gold);background:var(--paper);color:var(--ink);border-radius:999px;padding:3px 11px;font-size:13px;line-height:1.25;white-space:nowrap}
+.xbtn:hover{background:var(--gold);color:#2b1a03}
+.sec{background:var(--paper);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden;box-shadow:0 2px 8px rgba(74,47,8,.05)}
+.sec-h{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:7px 12px;text-align:center;
+  background:linear-gradient(90deg,var(--brown-7),var(--brown-6));color:#fbe7b0;font-family:var(--hfont);font-weight:500;font-size:14px;line-height:1.3}
+.sec-h .cnt{font-size:12px;opacity:.85;margin-left:6px}
+.badge{display:inline-block;margin-left:8px;font-size:11px;font-weight:600;padding:1px 8px;border-radius:99px;background:var(--yellow);color:#3a2505;vertical-align:middle}
+.sec.off .badge{display:none}
+.sec.off .sec-b{opacity:.5;transition:opacity .15s}
+.sec.off .sec-b:hover{opacity:.85}
+.minibtns{display:flex;justify-content:center;flex-wrap:wrap;gap:6px}
+.minibtns button{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid rgba(247,220,128,.65);background:transparent;color:#fbe7b0}
+.minibtns button:hover{background:rgba(247,220,128,.22)}
+.sec-b{padding:10px 12px}
+.hint{margin:8px 2px 0;font-size:12px;color:var(--muted)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.opts.one{grid-template-columns:1fr}
+.opt{display:flex;align-items:center;gap:7px;padding:6px 8px;min-height:42px;border:1px solid var(--line);border-left:5px solid var(--c);border-radius:9px;background:var(--paper);cursor:pointer;-webkit-user-select:none;user-select:none;transition:background .15s}
+.opt.on{background:var(--soft);background:color-mix(in srgb,var(--c) 13%,var(--paper))}
+.opt input{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:var(--c)}
+.opt .otx{min-width:0;font-size:14px;overflow:hidden}
+.opt .otx b{display:block;font-weight:600;color:var(--c)}
+[data-theme="dark"] .opt .otx b{filter:brightness(1.45)}
+.opt .otx small{display:block;color:var(--muted);font-size:12.5px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.row:last-child{border-bottom:0}
+.row .lb{min-width:0}
+.row .lb small{display:block;color:var(--muted);font-size:12px}
+.st{font-weight:600}
+.field{padding:6px 0}
+.field label{display:block;font-size:13.5px;line-height:1.6;color:var(--muted);margin-bottom:5px}
+.field input[type=text]{display:block;width:100%;font-size:16px;line-height:1.75;height:auto;min-height:50px;padding:10px 12px;
+  border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-family:var(--font);overflow:visible}
+.field input[type=text]:focus{outline:2px solid var(--gold-l);border-color:var(--gold)}
+.switch{position:relative;width:44px;height:25px;flex:0 0 auto;display:inline-block}
+.switch input{position:absolute;opacity:0;width:0;height:0}
+.switch span{position:absolute;inset:0;background:#cdbb92;border-radius:99px;transition:.2s}
+[data-theme="dark"] .switch span{background:#5a4828}
+.switch span::after{content:'';position:absolute;left:3px;top:3px;width:19px;height:19px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.switch input:checked+span{background:var(--gold)}
+.switch input:checked+span::after{transform:translateX(19px)}
+.switch input:focus-visible+span{outline:2px solid var(--gold-l);outline-offset:2px}
+.seg{display:inline-flex;align-items:stretch;border:1px solid var(--gold);border-radius:999px;overflow:hidden;flex:0 0 auto}
+.seg label{position:relative;display:flex;margin:0}
+.seg label+label{border-left:1px solid var(--gold)}
+.seg input{position:absolute;opacity:0;width:0;height:0}
+.seg span{display:flex;align-items:center;justify-content:center;width:100%;min-height:30px;padding:4px 11px;font-size:13.5px;line-height:1.2;cursor:pointer;white-space:nowrap}
+.seg sup{line-height:0;font-size:.72em}
+.seg input:checked+span{background:var(--gold);color:#2b1a03;font-weight:600}
+.seg input:focus-visible+span{outline:2px solid var(--gold-l);outline-offset:-2px}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--gold);border-radius:999px;overflow:hidden}
+.stepper button{width:34px;height:34px;border:0;background:var(--soft);color:var(--ink);font-size:18px}
+.stepper button:hover{background:var(--gold);color:#2b1a03}
+.stepper input{width:52px;height:34px;border:0;text-align:center;font-size:16px;background:var(--paper);color:var(--ink);font-family:var(--font);-moz-appearance:textfield;appearance:textfield}
+.stepper input::-webkit-outer-spin-button,.stepper input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+input[type=range]{width:140px;accent-color:var(--gold)}
+.dim{opacity:.45;pointer-events:none}
+.resetbtn{display:block;width:100%;margin:2px 0 0;padding:10px;border-radius:12px;border:1px solid var(--gold);background:linear-gradient(180deg,var(--soft),var(--paper));color:var(--ink);font-size:14.5px;font-weight:600}
+.resetbtn:hover{background:var(--gold);color:#2b1a03}
+.savebtn{width:100%;margin-top:6px;padding:9px;border-radius:10px;border:1px solid var(--gold);background:linear-gradient(180deg,#f4d77f,#c99a2e);color:#3a2505;font-weight:600;font-size:14px}
+.savebtn:hover{background:linear-gradient(180deg,#ffe49a,#d6a835)}
+.savelist{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.sv-item{display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:9px;background:var(--soft)}
+.sv-info{flex:1 1 auto;min-width:0}
+.sv-info b{display:block;font-size:13.5px;line-height:1.6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sv-info small{display:block;font-size:11.5px;color:var(--muted)}
+.sv-btns{display:flex;gap:4px;flex:0 0 auto}
+.sv-empty{font-size:13px;color:var(--muted);text-align:center;padding:8px}
+
+/* ===== Sheet ===== */
+.mjwarn{margin-bottom:10px;padding:10px 14px;border-radius:10px;background:#fff3cd;color:#6b4a00;border:1px solid #e6c25a;font-size:14px}
+.sheet{--ms:1;position:relative;background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);
+  padding:clamp(14px,2.6vw,36px);container-type:inline-size;overflow:hidden}
+.sheet::before{content:'';position:absolute;left:0;right:0;top:0;height:6px;background:linear-gradient(90deg,var(--brown-7),var(--gold),var(--yellow),var(--gold),var(--brown-7))}
+.ws-title{margin:4px 0 10px;text-align:center;font-family:var(--hfont);font-weight:600;font-size:clamp(16px,2.1vw,26px);color:var(--brown-7);line-height:1.35}
+[data-theme="dark"] .ws-title{color:var(--gold-l)}
+.ws-line{display:flex;align-items:flex-end;gap:clamp(8px,1.6vw,18px);margin:6px 0;font-size:clamp(13px,1.2vw,16px)}
+.ws-course{justify-content:space-between;flex-wrap:wrap;padding-bottom:6px;border-bottom:2px solid var(--gold)}
+.ws-course b{color:var(--brown-6)}
+[data-theme="dark"] .ws-course b{color:var(--gold-l)}
+.fld{display:flex;align-items:flex-end;gap:6px;white-space:nowrap}
+.fld .bl{flex:1 1 auto;min-width:18px;height:1.15em;border-bottom:1.3px dotted currentColor;transform:translateY(-4px)}
+.ws-head:empty{display:none}
+.instr{margin:14px 0 6px;padding:8px 12px;border-radius:10px;background:var(--soft);border-left:5px solid var(--gold);font-size:clamp(13.5px,1.15vw,16px)}
+.empty{padding:28px;text-align:center;color:var(--muted);border:2px dashed var(--line);border-radius:14px;margin:14px 0}
+.fbox{margin:12px 0 16px;padding:10px 14px;border:2px solid var(--gold);border-radius:14px;background:var(--soft);
+  background:linear-gradient(180deg,color-mix(in srgb,var(--yellow) 20%,var(--paper)),var(--paper))}
+.fbox-h{font-family:var(--hfont);font-weight:600;color:var(--brown-7);margin-bottom:6px}
+[data-theme="dark"] .fbox-h{color:var(--gold-l)}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 14px}
+.fitem{min-width:0;border-left:4px solid var(--c1);padding:3px 8px;font-size:15px}
+.plist{display:flex;flex-direction:column;gap:14px;margin-top:12px}
+.prow{display:grid;gap:14px;break-inside:avoid;page-break-inside:avoid}
+.prow.c1{grid-template-columns:minmax(0,1fr)}
+.prow.c2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.card{min-width:0;border:1px solid var(--line);border-left:6px solid var(--c1);border-radius:12px;background:var(--paper);overflow:hidden;break-inside:avoid;page-break-inside:avoid}
+.card{border-color:color-mix(in srgb,var(--c1) 38%,var(--line));border-left-color:var(--c1);background:color-mix(in srgb,var(--c1) 6%,var(--paper))}
+.cstrip{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;padding:4px 10px;border-bottom:1px solid var(--line);
+  background:linear-gradient(90deg,color-mix(in srgb,var(--c1) 22%,transparent),color-mix(in srgb,var(--c2) 22%,transparent))}
+.qno{display:grid;place-items:center;min-width:24px;height:24px;padding:0 5px;border-radius:999px;background:var(--brown-7);color:#fde9b2;font-weight:700;font-size:13px}
+.chip{font-size:12px;line-height:1.25;padding:2px 8px;border-radius:999px;color:#fff;font-weight:600;white-space:nowrap}
+.chip.cf{background:var(--c1)} .chip.ct{background:var(--c2)}
+.cbtns{margin-left:auto;display:flex;align-items:center;gap:5px}
+.mini{font-size:12px;line-height:1.2;padding:3px 10px;border-radius:999px;border:1px solid var(--gold);background:var(--paper);color:var(--ink)}
+.mini:hover{background:var(--gold-l);color:#2b1a03}
+.mini.on{background:var(--gold);color:#2b1a03;font-weight:600}
+.mini.del:hover{background:#b91c1c;border-color:#b91c1c;color:#fff}
+.qbody{min-width:0;padding:12px 14px;font-size:calc(var(--ms,1)*clamp(15px,1.25vw,19px));text-align:center}
+.prow.c2 .qbody{font-size:calc(var(--ms,1)*clamp(14px,1.05vw,17px))}
+.wlines{padding:0 14px 10px}
+.wl{height:30px;border-bottom:1px dotted var(--rule)}
+.wlines.dashed .wl{border-bottom-style:dashed}
+.wlines.solid .wl{border-bottom-style:solid}
+.sol{margin:0 12px 12px;padding:10px 14px;border-radius:10px;background:var(--soft);border:1px dashed var(--gold);font-size:14.5px;min-width:0;text-align:center}
+.sol-h{font-family:var(--hfont);font-weight:600;color:var(--brown-6);margin-bottom:4px;text-align:center}
+[data-theme="dark"] .sol-h{color:var(--gold-l)}
+.mx{min-width:0;display:flex;justify-content:center}
+.mx mjx-container[display="true"]{margin:.35em auto!important;width:auto!important;text-align:center!important}
+.final{margin-top:8px;padding:8px 12px;border-radius:9px;border:1px solid var(--gold);background:var(--soft);
+  background:color-mix(in srgb,var(--gold) 14%,var(--paper));text-align:center}
+.notes{margin-top:8px;padding-top:6px;border-top:1px dashed var(--line);font-size:14px;text-align:center}
+.notes .nt{margin:4px 0}
+.notes ol{display:inline-block;text-align:left;margin:6px auto 0;padding-left:1.7em}
+.notes li{margin:12px 0;line-height:1.8}
+.key{margin-top:22px;padding:12px 16px;border:2px solid var(--gold);border-radius:14px;break-inside:auto}
+.key h3{margin:0 0 8px;font-family:var(--hfont);font-weight:600;color:var(--brown-7);font-size:17px}
+[data-theme="dark"] .key h3{color:var(--gold-l)}
+.keylist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 20px;font-size:15px}
+.keylist.one{grid-template-columns:minmax(0,1fr)}
+.keylist li{display:flex;align-items:center;gap:6px;min-width:0;padding:5px 0;border-bottom:1px dashed var(--line);break-inside:avoid;page-break-inside:avoid}
+.keylist .ans{flex:1 1 auto;min-width:0}
+.kn{flex:0 0 auto;font-weight:700;color:var(--brown-6);min-width:2.2em}
+[data-theme="dark"] .kn{color:var(--gold-l)}
+
+/* ===== คณิตศาสตร์: ย่อให้พอดีความกว้าง ไม่มี scrollbar ===== */
+.m,.mx{font-size:calc(var(--ms,1)*1em)}
+mjx-container[jax="SVG"]{max-width:100%}
+mjx-container[jax="SVG"]>svg{max-width:100%;height:auto}
+.measure mjx-container[jax="SVG"]>svg{max-width:none!important}
+
+.credits{display:flex;justify-content:space-between;align-items:center;gap:1em;margin-top:22px;padding-top:8px;border-top:1.5px solid var(--gold);
+  color:var(--muted);white-space:nowrap;overflow:hidden;font-size:14.5px}
+@supports (font-size:1cqi){.credits{font-size:min(15px,1.35cqi)}}
+.credits span{flex:0 0 auto}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;
+  background:#3f2806;color:#fbe7b0;border:1px solid var(--gold);padding:9px 16px;border-radius:999px;font-size:14px;z-index:90;transition:.25s;max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ===== หน้ากระดาษสำหรับพิมพ์ (สร้างอัตโนมัติ: เครดิต + เลขหน้าทุกหน้า) ===== */
+#printRoot{position:fixed;left:-12000px;top:0;width:186mm;visibility:hidden;pointer-events:none;--ms:1;
+  font-family:var(--font);font-size:15px;line-height:1.55;color:var(--ink)}
+.ppage{width:186mm;height:266mm;display:flex;flex-direction:column;overflow:hidden;background:var(--paper)}
+.ppage+.ppage{break-before:page;page-break-before:always}
+.pcontent{flex:1 1 auto;min-height:0;overflow:hidden}
+.pfoot{flex:0 0 auto;padding-top:6px}
+.pcred{display:flex;justify-content:space-between;align-items:center;gap:1em;padding-top:5px;border-top:1.5px solid var(--gold);
+  color:var(--muted);white-space:nowrap;overflow:hidden;font-size:13px;line-height:1.5}
+.pcred span{flex:0 0 auto}
+.pcred .pnum{font-family:var(--hfont);font-weight:600}
+#printRoot .pcontent>*{margin-top:0;margin-bottom:0}
+#printRoot .pcontent>*+*{margin-top:12px}
+#printRoot .ws-title{font-size:21px;margin:0 0 8px}
+#printRoot .ws-line{font-size:14.5px;gap:14px}
+#printRoot .instr{font-size:15px}
+#printRoot .qbody{font-size:calc(var(--ms,1)*17px)}
+#printRoot .prow.c2 .qbody{font-size:calc(var(--ms,1)*15.5px)}
+#printRoot .prow.c1{grid-template-columns:minmax(0,1fr)}
+#printRoot .prow.c2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#printRoot .keylist{grid-template-columns:repeat(2,minmax(0,1fr))}
+#printRoot .keylist.one{grid-template-columns:minmax(0,1fr)}
+#printRoot .key{break-before:auto!important;page-break-before:auto!important}
+#printRoot .cbtns{display:none!important}
+
+/* ===== Responsive ===== */
+@media (max-width:900px){
+  .app,.app.closed{grid-template-columns:minmax(0,1fr)}
+  .sidebar,.app.closed .sidebar{display:block;position:fixed;left:0;top:var(--hh);bottom:0;height:auto;width:min(92vw,390px);z-index:50;
+    transform:translateX(-105%);transition:transform .25s ease;box-shadow:6px 0 24px rgba(0,0,0,.3);border-right:2px solid var(--gold)}
+  .app:not(.closed) .sidebar{transform:none}
+  .app:not(.closed) .backdrop{display:block}
+}
+@media (max-width:820px){
+  .topbar{flex-direction:column;align-items:stretch;gap:3px;
+    padding:3px clamp(6px,2vw,12px);
+    padding-top:max(env(safe-area-inset-top),3px);
+    padding-left:max(env(safe-area-inset-left),clamp(6px,2vw,12px));
+    padding-right:max(env(safe-area-inset-right),clamp(6px,2vw,12px))}
+  .logo{display:none}
+  .brand{width:100%;justify-content:center}
+  .brand h1{white-space:normal;text-align:center;font-size:clamp(11.5px,3.2vw,15px);line-height:1.25}
+  .tools{width:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+  .tbtn{width:100%;min-width:0;flex-direction:column;gap:2px;padding:4px 2px;font-size:clamp(11px,3.1vw,13.5px);line-height:1.15;border-radius:8px}
+  .tbtn svg{width:13px;height:13px}
+}
+@media screen and (max-width:640px){
+  .prow.c2{grid-template-columns:minmax(0,1fr)}
+  .keylist{grid-template-columns:minmax(0,1fr)}
+}
+@media screen and (max-width:380px){
+  .opts{grid-template-columns:minmax(0,1fr)}
+  .ws-line{flex-wrap:wrap}
+}
+@media (pointer:coarse){
+  .tbtn,.minibtns button,.opt,.seg span,.stepper button,.stepper input,.resetbtn,.savebtn{min-height:44px;min-width:44px}
+  .topbar .tbtn{min-height:38px}
+  .xbtn{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:4px 12px}
+  .xbtn::before{content:'';position:absolute;inset:-6px 0}
+  .minibtns button{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:4px 11px}
+  .mini{display:inline-flex;align-items:center;justify-content:center;min-height:28px;padding:3px 10px}
+  .opt input{width:22px;height:22px}
+  .switch{width:48px;height:28px;min-height:0;min-width:0}
+  .switch::before{content:'';position:absolute;top:-8px;bottom:-8px;left:-4px;right:-4px}
+  .switch span::after{width:22px;height:22px;top:3px;left:3px}
+  .switch input:checked+span::after{transform:translateX(20px)}
+  input[type=range]{min-height:44px}
+}
+@media (hover:none){
+  .tbtn:hover{background:rgba(255,255,255,.07);border-color:rgba(247,220,128,.55)}
+  .tbtn.on:hover{background:rgba(247,220,128,.25)}
+  .tbtn.primary:hover{background:linear-gradient(180deg,#f4d77f,#c99a2e)}
+  .xbtn:hover{background:var(--paper);color:var(--ink)}
+  .minibtns button:hover{background:transparent;color:#fbe7b0}
+  .stepper button:hover{background:var(--soft);color:var(--ink)}
+  .resetbtn:hover{background:linear-gradient(180deg,var(--soft),var(--paper));color:var(--ink)}
+  .savebtn:hover{background:linear-gradient(180deg,#f4d77f,#c99a2e);color:#3a2505}
+  .mini:hover{background:var(--paper);color:var(--ink)}
+  .mini.on:hover{background:var(--gold);color:#2b1a03}
+  .mini.del:hover{background:var(--paper);border-color:var(--gold);color:var(--ink)}
+}
+
+/* ===== Print: A4 + โหมดสว่างเสมอ ===== */
+@page{size:A4 portrait;margin:12mm}
+@media print{
+  :root,[data-theme="dark"]{--bg:#fff;--panel:#fff;--paper:#fff;--ink:#000;--muted:#333;--line:#bbb;--soft:#fff;--rule:#888;--shadow:none}
+  html,body{background:#fff!important;color:#000!important}
+  body,body.lock{overflow:visible!important}
+  .topbar,.sidebar,.backdrop,.no-print,.mjwarn,.toast{display:none!important}
+  html.has-print .app{display:none!important}
+  html.has-print #printRoot{position:static;left:auto;top:auto;width:auto;visibility:visible}
+  html:not(.has-print) #printRoot{display:none!important}
+  .app,.app.closed{display:block}
+  .main{padding:0}
+  .sheet{border:0;border-radius:0;box-shadow:none;padding:0;background:#fff;overflow:visible}
+  .sheet::before{display:none}
+  .ws-title,.ws-course b,.fbox-h,.key h3,.kn,.sol-h{color:#000!important}
+  .instr{background:#fff}
+  .fbox,.final,.sol,.card{background:#fff!important}
+  .cstrip{background:none!important}
+  .chip{background:none!important;color:var(--c1)!important;box-shadow:inset 0 0 0 1px currentColor}
+  .chip.ct{color:var(--c2)!important}
+  .qno{background:none;color:#000;box-shadow:inset 0 0 0 1.5px #000}
+  .prow.c1{grid-template-columns:minmax(0,1fr)}
+  .prow.c2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .keylist{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .keylist.one{grid-template-columns:minmax(0,1fr)}
+  html:not(.has-print) .key{break-before:page;page-break-before:always}
+  .credits{font-size:1.25cqi!important;color:#333;overflow:visible}
+  .pnum,.pcred{color:#333}
+}
+</style>
+
+<style>
+/* ===== ปุ่มบ้านหน้าหัวเรื่อง ===== */
+.rh-home{
+  display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;
+  width:48px; height:48px; margin:0 12px 0 0; padding:0;
+  border-radius:50%; box-sizing:border-box; vertical-align:middle;
+  color:inherit; text-decoration:none; line-height:1;
+  background:rgba(127,127,127,.16);
+  border:1.5px solid rgba(127,127,127,.38);
+  -webkit-tap-highlight-color:transparent; cursor:pointer;
+  transition:transform .3s cubic-bezier(.2,.8,.2,1),background .3s,border-color .3s,box-shadow .3s;
+}
+.rh-home svg{width:28px;height:28px;display:block}
+@media (hover:hover) and (pointer:fine){
+  .rh-home:hover{
+    transform:translateY(-2px) scale(1.06);
+    background:rgba(127,127,127,.28);
+    border-color:currentColor;
+    box-shadow:0 8px 20px -6px rgba(0,0,0,.45);
+  }
+}
+.rh-home:active{transform:scale(.92)}
+.rh-home:focus-visible{outline:3px solid #22d3ee;outline-offset:3px}
+
+/* จอแคบ (มือถือ / แท็บเล็ตแนวตั้ง) */
+@media (max-width:768px){
+  .rh-home{width:40px;height:40px;margin-right:8px}
+  .rh-home svg{width:23px;height:23px}
+}
+/* จอเล็กมาก */
+@media (max-width:360px){
+  .rh-home{width:36px;height:36px;margin-right:6px}
+  .rh-home svg{width:20px;height:20px}
+}
+@media print{ .rh-home{display:none !important} }
+</style>
+
+</head>
+<body>
+
+<header class="topbar" id="topbar">
+  <div class="brand">
+    <h1>การหาอนุพันธ์ของฟังก์ชันตรีโกณมิติและฟังก์ชันไฮเปอร์โบลิก</h1>
+  </div>
+  <nav class="tools" aria-label="เครื่องมือ">
+    <button type="button" class="tbtn primary" id="btnGen" title="สุ่มโจทย์ใหม่">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+      <span class="lbl">สุ่มโจทย์</span></button>
+    <button type="button" class="tbtn" id="btnSol" title="แสดง/ซ่อนเฉลย">
+      <span class="ic"></span><span class="lbl">แสดงเฉลย</span></button>
+    <button type="button" class="tbtn" id="btnPrint" title="พิมพ์ / บันทึกเป็น PDF (A4)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      <span class="lbl">พิมพ์</span></button>
+    <button type="button" class="tbtn" id="btnTheme" title="สลับโหมดมืด/สว่าง">
+      <span class="ic"></span><span class="lbl">มืด</span></button>
+    <button type="button" class="tbtn" id="btnPanel" title="เปิด/ปิดหน้าต่างตั้งค่า">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+      <span class="lbl">ปิดตั้งค่า</span></button>
+  </nav>
+</header>
+
+<div class="app" id="app">
+  <aside class="sidebar" id="sidebar" aria-label="การตั้งค่า">
+    <div class="sb-head">
+      <div class="sb-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+        การตั้งค่า</div>
+      <button type="button" class="xbtn" id="btnClose">✕ ปิดการตั้งค่า</button>
+    </div>
+
+    <section class="sec" id="sec-trig">
+      <div class="sec-h"><span>สูตรฟังก์ชันตรีโกณมิติ<span class="badge">ใช้งานอยู่</span></span>
+        <span class="minibtns"><button type="button" data-all="trig">เลือกทั้งหมด</button><button type="button" data-none="trig">ล้างทั้งหมด</button></span></div>
+      <div class="sec-b"><div class="opts" id="optTrig"></div>
+        <p class="hint">* เลือกใช้ได้ครั้งละ 1 กลุ่มสูตรเท่านั้น (ตรีโกณมิติ หรือ ไฮเปอร์โบลิก)</p></div>
+    </section>
+
+    <section class="sec" id="sec-hyp">
+      <div class="sec-h"><span>สูตรฟังก์ชันไฮเปอร์โบลิก<span class="badge">ใช้งานอยู่</span></span>
+        <span class="minibtns"><button type="button" data-all="hyp">เลือกทั้งหมด</button><button type="button" data-none="hyp">ล้างทั้งหมด</button></span></div>
+      <div class="sec-b"><div class="opts" id="optHyp"></div></div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-h"><span>ชนิดของฟังก์ชัน u(x)</span>
+        <span class="minibtns"><button type="button" data-all="types">เลือกทั้งหมด</button><button type="button" data-none="types">ล้างทั้งหมด</button></span></div>
+      <div class="sec-b"><div class="opts one" id="optTypes"></div></div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-h"><span>จำนวนข้อและรูปแบบโจทย์</span></div>
+      <div class="sec-b">
+        <div class="row"><span class="lb">จำนวนข้อ<small>1–40 ข้อ (ไม่ซ้ำกัน)</small></span>
+          <div class="stepper"><button type="button" data-step="-1" aria-label="ลด">−</button><input id="inCount" type="number" min="1" max="40" inputmode="numeric" data-key="count"><button type="button" data-step="1" aria-label="เพิ่ม">+</button></div></div>
+        <div class="row"><span class="lb"><span class="st" data-on="สุ่มสัมประสิทธิ์หน้าฟังก์ชัน" data-off="ไม่สุ่มสัมประสิทธิ์หน้าฟังก์ชัน"></span><small>เช่น y = −2 cos u</small></span>
+          <label class="switch"><input type="checkbox" data-key="coefOuter"><span></span></label></div>
+        <div class="row"><span class="lb">รูปแบบฟังก์ชันตรีโกณมิติผกผัน</span>
+          <div class="seg"><label><input type="radio" name="inv" value="arc" data-key="inv"><span>arcsin</span></label><label><input type="radio" name="inv" value="pow" data-key="inv"><span>sin<sup>−1</sup></span></label></div></div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-h"><span>หัวกระดาษแบบฝึกหัด</span></div>
+      <div class="sec-b">
+        <div class="row"><span class="lb"><span class="st" data-on="แสดงชื่อแบบฝึกหัด" data-off="ไม่แสดงชื่อแบบฝึกหัด"></span><small>บรรทัดที่ 1</small></span>
+          <label class="switch"><input type="checkbox" data-key="showTitle"><span></span></label></div>
+        <div class="field"><label for="inCourse">วิชา</label><input id="inCourse" type="text" data-key="course" autocomplete="off"></div>
+        <div class="field"><label for="inTeacher">อาจารย์</label><input id="inTeacher" type="text" data-key="teacher" autocomplete="off"></div>
+        <div class="row"><span class="lb"><span class="st" data-on="แสดงวิชาและอาจารย์" data-off="ไม่แสดงวิชาและอาจารย์"></span><small>บรรทัดที่ 2</small></span>
+          <label class="switch"><input type="checkbox" data-key="showCourse"><span></span></label></div>
+        <div class="row"><span class="lb"><span class="st" data-on="แสดงข้อมูลนักศึกษา" data-off="ไม่แสดงข้อมูลนักศึกษา"></span><small>บรรทัดที่ 3–4</small></span>
+          <label class="switch"><input type="checkbox" data-key="showStudent"><span></span></label></div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-h"><span>การแสดงผลหน้ากระดาษแบบฝึกหัด</span></div>
+      <div class="sec-b">
+        <div class="row"><span class="lb">การจัดหน้ากระดาษ</span>
+          <div class="seg"><label><input type="radio" name="cols" value="1" data-key="cols"><span>1 คอลัมน์</span></label><label><input type="radio" name="cols" value="2" data-key="cols"><span>2 คอลัมน์</span></label></div></div>
+        <div class="row"><span class="lb">ขนาดตัวอักษรคณิตศาสตร์: <b id="msVal">100%</b></span>
+          <input type="range" min="70" max="160" step="5" data-key="mathScale" aria-label="ขนาดตัวอักษรคณิตศาสตร์"></div>
+        <div class="row"><span class="lb"><span class="st" data-on="แสดงสถานะสูตรและ u(x) ของแต่ละข้อ" data-off="ไม่แสดงสถานะสูตรและ u(x) ของแต่ละข้อ"></span></span>
+          <label class="switch"><input type="checkbox" data-key="showTags"><span></span></label></div>
+        <div class="row"><span class="lb"><span class="st" data-on="แสดงสูตร" data-off="ไม่แสดงสูตร"></span><small>กล่องสูตรบนแบบฝึกหัด</small></span>
+          <label class="switch"><input type="checkbox" data-key="showFormula"><span></span></label></div>
+        <div class="row"><span class="lb"><span class="st" data-on="แสดงเฉลยท้ายแบบฝึกหัด" data-off="ไม่แสดงเฉลยท้ายแบบฝึกหัด"></span></span>
+          <label class="switch"><input type="checkbox" data-key="showKey"><span></span></label></div>
+        <div class="row"><span class="lb"><span class="st" data-on="แสดงเส้นบรรทัดสำหรับแสดงวิธีทำ" data-off="ไม่แสดงเส้นบรรทัดสำหรับแสดงวิธีทำ"></span></span>
+          <label class="switch"><input type="checkbox" data-key="showLines"><span></span></label></div>
+        <div id="lineOpts">
+          <div class="row"><span class="lb">จำนวนเส้นบรรทัด: <b id="lineCountVal">4</b></span>
+            <input type="range" min="1" max="15" step="1" data-key="lineCount" aria-label="จำนวนเส้นบรรทัด"></div>
+          <div class="row"><span class="lb">รูปแบบเส้น</span>
+            <div class="seg"><label><input type="radio" name="lineStyle" value="dotted" data-key="lineStyle"><span>จุด</span></label><label><input type="radio" name="lineStyle" value="dashed" data-key="lineStyle"><span>ขีด</span></label><label><input type="radio" name="lineStyle" value="solid" data-key="lineStyle"><span>ทึบ</span></label></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-h"><span>บันทึกแบบฝึกหัด<span class="cnt" id="cnt-saved"></span></span></div>
+      <div class="sec-b">
+        <div class="field"><label for="inSaveName">ชื่อชุดแบบฝึกหัด</label><input id="inSaveName" type="text" maxlength="80" autocomplete="off" placeholder="เช่น แบบฝึกหัดที่ 1 (เว้นว่างได้)"></div>
+        <button type="button" class="savebtn" id="btnSave">บันทึกแบบฝึกหัดปัจจุบัน</button>
+        <ul class="savelist" id="saveList"></ul>
+      </div>
+    </section>
+
+    <button type="button" class="resetbtn" id="btnReset">คืนค่าเริ่มต้นทั้งหมด</button>
+  </aside>
+
+  <div class="backdrop" id="backdrop"></div>
+
+  <main class="main">
+    <div id="mjWarn" class="mjwarn" hidden>ไม่สามารถโหลดไลบรารี MathJax ได้ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต แล้วรีเฟรชหน้าเว็บ</div>
+    <div class="sheet" id="sheet">
+      <div id="wsHead" class="ws-head tex2jax_ignore"></div>
+      <div id="wsBody"></div>
+      <footer class="credits tex2jax_ignore" id="credits">
+        <span>Copyright 2026 Assoc. Prof. Phayap Katchang, Ph.D., RMUTL Tak. All rights reserved.</span>
+        <span>Prompt : รศ.ดร.พายัพ เกตุชั่ง มทร.ล้านนา ตาก</span>
+        <span>AI Code Generator : Claude Opus 5.5</span>
+      </footer>
+    </div>
+  </main>
+</div>
+
+<div id="printRoot" class="tex2jax_ignore" aria-hidden="true"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+if(window.__DERIV_APP_LOADED__) return;
+window.__DERIV_APP_LOADED__ = true;
+
+/* ================= ค่าคงที่ ================= */
+var LS_KEY = 'rmutl.deriv.trighyp.v2';
+var DATA_VER = 10;
+var LS_SAVED = 'rmutl.deriv.trighyp.saved.v2';
+var IDB_NAME = 'rmutl-deriv-trighyp', IDB_STORE = 'saved';
+var PRINT_W = 703;
+var KEY_TITLE = 'เฉลย';
+var TITLE = 'การหาอนุพันธ์ของฟังก์ชันตรีโกณมิติและฟังก์ชันไฮเปอร์โบลิก';
+var TRIG = ['sin','cos','tan','cot','sec','csc'];
+var HYP  = ['sinh','cosh','tanh','coth','sech','csch'];
+var TYPES = ['poly','exp','log','trig','inv','hyp'];
+
+var FN = {
+  sin :{tex:'\\sin', s: 1, d:function(A){return ['\\cos'+A];}},
+  cos :{tex:'\\cos', s:-1, d:function(A){return ['\\sin'+A];}},
+  tan :{tex:'\\tan', s: 1, d:function(A){return ['\\sec^{2}'+A];}},
+  cot :{tex:'\\cot', s:-1, d:function(A){return ['\\csc^{2}'+A];}},
+  sec :{tex:'\\sec', s: 1, d:function(A){return ['\\sec'+A,'\\tan'+A];}},
+  csc :{tex:'\\csc', s:-1, d:function(A){return ['\\csc'+A,'\\cot'+A];}},
+  sinh:{tex:'\\sinh',s: 1, d:function(A){return ['\\cosh'+A];}},
+  cosh:{tex:'\\cosh',s: 1, d:function(A){return ['\\sinh'+A];}},
+  tanh:{tex:'\\tanh',s: 1, d:function(A){return ['\\sech^{2}'+A];}},
+  coth:{tex:'\\coth',s:-1, d:function(A){return ['\\csch^{2}'+A];}},
+  sech:{tex:'\\sech',s:-1, d:function(A){return ['\\sech'+A,'\\tanh'+A];}},
+  csch:{tex:'\\csch',s:-1, d:function(A){return ['\\csch'+A,'\\coth'+A];}}
+};
+var FCOL = {sin:'#C2410C',cos:'#B91C1C',tan:'#A16207',cot:'#4D7C0F',sec:'#0F766E',csc:'#7E22CE',
+  sinh:'#9A3412',cosh:'#BE185D',tanh:'#B7791F',coth:'#15803D',sech:'#0369A1',csch:'#6D28D9'};
+var TCOL = {poly:'#8B5A2B',exp:'#D97706',log:'#047857',trig:'#DC2626',inv:'#2563EB',hyp:'#9333EA'};
+var TNAME = {poly:'เอกนาม/พหุนาม',exp:'เอกซ์โพเนนเชียล',log:'ลอการิทึม',trig:'ตรีโกณมิติ',inv:'ตรีโกณมิติผกผัน',hyp:'ไฮเปอร์โบลิก'};
+var TEX_EX = {
+  poly:'x,\\ 2x,\\ \\frac{x}{2},\\ x^{2},\\ 2x^{3},\\ x^{2}+3x-1',
+  exp :'e^{3x},\\ e^{x^{2}},\\ 2^{x},\\ e^{\\sqrt{x}}',
+  log :'\\ln(5x),\\ \\ln(x^{2}+1),\\ \\log_{2}x',
+  trig:'\\sin(3x),\\ \\tan(x^{2}),\\ \\sec(2x+1)',
+  inv :'\\IASIN x,\\ \\IATAN(2x),\\ \\IASEC\\left(\\frac{x}{3}\\right)',
+  hyp :'\\sinh(2x),\\ \\cosh(x^{2}),\\ \\tanh(3x-1)'
+};
+var INV_ARC = {SIN:'\\arcsin',COS:'\\arccos',TAN:'\\arctan',COT:'\\arccot',SEC:'\\arcsec',CSC:'\\arccsc'};
+var INV_POW = {SIN:'\\sin^{-1}',COS:'\\cos^{-1}',TAN:'\\tan^{-1}',COT:'\\cot^{-1}',SEC:'\\sec^{-1}',CSC:'\\csc^{-1}'};
+var INV_RULE = {
+  SIN:'\\ddx\\IASIN u = \\frac{1}{\\sqrt{1-u^{2}}}\\,\\dudx',
+  COS:'\\ddx\\IACOS u = -\\frac{1}{\\sqrt{1-u^{2}}}\\,\\dudx',
+  TAN:'\\ddx\\IATAN u = \\frac{1}{u^{2}+1}\\,\\dudx',
+  COT:'\\ddx\\IACOT u = -\\frac{1}{u^{2}+1}\\,\\dudx',
+  SEC:'\\ddx\\IASEC u = \\frac{1}{\\lvert u\\rvert\\sqrt{u^{2}-1}}\\,\\dudx',
+  CSC:'\\ddx\\IACSC u = -\\frac{1}{\\lvert u\\rvert\\sqrt{u^{2}-1}}\\,\\dudx'
+};
+var NOTE_TEX = {
+  xn  :'\\dd{x^{n}} = nx^{n-1}',
+  cxn :'\\dd{cx^{n}} = cnx^{n-1}',
+  cx  :'\\dd{cx} = c',
+  c   :'\\dd{c} = 0',
+  cu  :'\\ddx\\LP cu\\RP = c\\,\\dudx',
+  sqrt:'\\dd{\\sqrt{x}} = \\frac{1}{2\\sqrt{x}}',
+  exp :'\\dd{e^{u}} = e^{u}\\,\\dudx',
+  ax  :'\\dd{a^{u}} = a^{u}\\ln a\\,\\dudx',
+  ln  :'\\ddx\\ln u = \\frac{1}{u}\\,\\dudx',
+  log :'\\ddx\\log_{a}u = \\frac{1}{u\\ln a}\\,\\dudx',
+  absk:'\\lvert kx\\rvert = k\\lvert x\\rvert\\quad(\\text{เมื่อ }k>0)',
+  absq:'\\left\\lvert\\frac{x}{a}\\right\\rvert = \\frac{\\lvert x\\rvert}{a}\\quad(\\text{เมื่อ }a>0)',
+  abs2:'\\left\\lvert x^{2}\\right\\rvert = x^{2}'
+};
+
+var DEF = {
+  family:'trig',
+  trig:{sin:true,cos:true,tan:true,cot:true,sec:true,csc:true},
+  hyp:{sinh:false,cosh:false,tanh:false,coth:false,sech:false,csch:false},
+  types:{poly:true,exp:false,log:false,trig:false,inv:false,hyp:false},
+  count:10, coefOuter:false, inv:'pow',
+  showTitle:true, course:'แคลคูลัสมูลฐานสำหรับวิศวกร', teacher:'รศ.ดร.พายัพ เกตุชั่ง',
+  showCourse:true, showStudent:true,
+  cols:1, mathScale:100, showTags:true, showFormula:true, showKey:true,
+  showLines:false, lineCount:4, lineStyle:'dotted',
+  theme:'light', panelOpen:true
+};
+var SVGA = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+var ICON = {
+  moon:'<svg '+SVGA+'><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+  sun :'<svg '+SVGA+'><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v2.5M12 20v2.5M4.2 4.2 6 6M18 18l1.8 1.8M1.5 12H4M20 12h2.5M4.2 19.8 6 18M18 6l1.8-1.8"/></svg>',
+  eye :'<svg '+SVGA+'><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
+  eyeOff:'<svg '+SVGA+'><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
+};
+
+/* ================= สถานะ ================= */
+var S = null, P = [], openSol = [], showAll = false, mjReady = false, tplCycle = {};
+function qs(sel){ return document.querySelector(sel); }
+function qsa(sel){ return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+function slice(x){ return Array.prototype.slice.call(x); }
+
+/* ================= Utilities ================= */
+function Rn(a,b){ return a + Math.floor(Math.random()*(b-a+1)); }
+function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+function nz(a,b){ var v = 0; while(v === 0) v = Rn(a,b); return v; }
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function cart(A,B){ var r=[]; A.forEach(function(a){ B.forEach(function(b){ r.push([a,b]); }); }); return r; }
+function tpl(name,n){
+  if(!tplCycle[name] || !tplCycle[name].length){ var arr=[]; for(var i=0;i<n;i++) arr.push(i); tplCycle[name] = shuffle(arr); }
+  return tplCycle[name].pop();
+}
+function clamp(v,a,b){ return Math.min(b, Math.max(a, v)); }
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function famOf(f){ return HYP.indexOf(f) >= 0 ? 'hyp' : 'trig'; }
+function dedupeSteps(a){ return a.filter(function(s,i){ return i===0 || s.t !== a[i-1].t; }); }
+
+/* ================= เศษส่วน ================= */
+function gcd(a,b){ a=Math.abs(a); b=Math.abs(b); while(b){ var t=a%b; a=b; b=t; } return a||1; }
+function Fr(p,q){ if(q===undefined) q=1; if(q<0){ p=-p; q=-q; } var g=gcd(p,q); this.p=p/g; this.q=q/g; }
+Fr.prototype.mul = function(o){ o = toFr(o); return new Fr(this.p*o.p, this.q*o.q); };
+Fr.prototype.abs = function(){ return new Fr(Math.abs(this.p), this.q); };
+Fr.prototype.isOne = function(){ return this.p===1 && this.q===1; };
+function toFr(x){ return x instanceof Fr ? x : new Fr(x,1); }
+function Fq(p,q){ return new Fr(p, q===undefined ? 1 : q); }
+
+/* ================= วงเล็บ: ในสุด ( ) → [ ] → { } ================= */
+function W(s){ return '\\LP '+s+'\\RP'; }
+function wrapIf(st){ return (st.sum || st.t.charAt(0)==='-') ? W(st.t) : st.t; }
+var BO = ['\\left(','\\left[','\\left\\{'], BC = ['\\right)','\\right]','\\right\\}'];
+function brk(s){
+  var re = /\\LP|\\RP/g, m, toks = [];
+  while((m = re.exec(s)) !== null) toks.push({i:m.index, open:m[0]==='\\LP', lv:0});
+  if(!toks.length) return s;
+  var st = [];
+  for(var k=0;k<toks.length;k++){
+    var t = toks[k];
+    if(t.open) st.push({k:k, max:-1});
+    else {
+      var o = st.pop(); if(!o) continue;
+      var L = o.max + 1; toks[o.k].lv = L; t.lv = L;
+      if(st.length){ var top = st[st.length-1]; if(L > top.max) top.max = L; }
+    }
+  }
+  var out = '', last = 0;
+  toks.forEach(function(t){ out += s.slice(last, t.i) + (t.open ? BO[t.lv%3] : BC[t.lv%3]); last = t.i + 3; });
+  return out + s.slice(last);
+}
+function fmt(s){ var m = S.inv==='pow' ? INV_POW : INV_ARC; return s.replace(/\\IA(SIN|COS|TAN|COT|SEC|CSC)/g, function(_,k){ return m[k]; }); }
+function R(s){ return brk(fmt(s)); }
+
+/* ================= จัดรูป LaTeX ================= */
+function xp(e){ return e===0 ? '' : e===1 ? 'x' : 'x^{'+e+'}'; }
+function coefTex(a){ return a.q===1 ? String(a.p) : '\\frac{'+a.p+'}{'+a.q+'}'; }
+function monoTex(a,e){
+  if(e===0) return coefTex(a);
+  var num = (a.p===1 ? '' : String(a.p)) + xp(e);
+  return a.q===1 ? num : '\\frac{'+num+'}{'+a.q+'}';
+}
+function polyTex(terms){
+  var s='';
+  terms.forEach(function(t,i){
+    var neg=t.c.p<0, b=monoTex(t.c.abs(), t.e);
+    s += i===0 ? (neg?'-':'')+b : (neg?' - ':' + ')+b;
+  });
+  return s;
+}
+function polyDeriv(terms){ return terms.filter(function(t){return t.e>0;}).map(function(t){ return {c:t.c.mul(t.e), e:t.e-1}; }); }
+function joinF(parts){
+  var s='';
+  parts.forEach(function(p,i){
+    if(i===0){ s=p; return; }
+    var prev = parts[i-1];
+    if(/^\d/.test(p)) s += '\\cdot '+p;
+    else if(/^\d+$/.test(prev)) s += p;
+    else s += '\\,'+p;
+  });
+  return s;
+}
+function factorsTex(coef, fs, forceParen){
+  var parts=[];
+  if(coef!==1 || fs.length===0) parts.push(String(coef));
+  var multi = (parts.length + fs.length > 1) || forceParen;
+  fs.forEach(function(f){ parts.push(f.sum && multi ? W(f.t) : f.t); });
+  return joinF(parts);
+}
+function rank(f){ return f.sum ? -1 : (f.ord||0); }
+function sortF(fs){
+  return fs.map(function(f,i){ return {f:f,i:i}; })
+    .sort(function(a,b){ return (rank(a.f)-rank(b.f))||(a.i-b.i); })
+    .map(function(o){ return o.f; });
+}
+/* k·(N)/(D) → LaTeX ; ส่วนเป็นค่าคงที่ล้วน → (p·x^n/q)·ฟังก์ชัน */
+function buildTerm(k,N,D){
+  k=toFr(k); N=sortF(N||[]); D=sortF(D||[]);
+  var neg=k.p<0, ap=Math.abs(k.p), q=k.q;
+  if(!D.length && q!==1 && N.length){
+    var nTop=[], nRest=[];
+    N.forEach(function(f){ if(!f.sum && /^x(\^\{\d+\})?$/.test(f.t)) nTop.push(f); else nRest.push(f); });
+    var numStr = factorsTex(ap, nTop, false);
+    if(!nRest.length) return (neg?'-':'') + '\\frac{'+numStr+'}{'+q+'}';
+    var rest = joinF(nRest.map(function(f){ return f.sum ? W(f.t) : f.t; }));
+    return (neg?'-':'') + '\\frac{'+numStr+'}{'+q+'}' + (/^\d/.test(rest) ? '\\cdot ' : '\\,') + rest;
+  }
+  var den=[]; if(q!==1) den.push({t:String(q)}); den = den.concat(D);
+  if(!den.length) return (neg?'-':'') + factorsTex(ap, N, neg && ap===1 && N.length===1 && !!N[0].sum);
+  return (neg?'-':'') + '\\frac{'+factorsTex(ap,N,false)+'}{'+factorsTex(1,den,false)+'}';
+}
+function signStr(c){ return c===1 ? '' : c===-1 ? '-' : String(c); }
+function argWrap(g,isX){ return isX ? ' x' : W(g); }
+function lnC(b){ return '\\ln\\LP '+b+'\\RP'; }
+
+/* ================= ฟังก์ชันภายใน ================= */
+function polyObj(terms){
+  terms = terms.filter(function(t){return t.c.p!==0;}).sort(function(a,b){return b.e-a.e;});
+  var tex = polyTex(terms), isSum = terms.length>1, isX = (tex==='x');
+  var d = polyDeriv(terms), du;
+  if(d.length===0) du = {c:Fq(0), N:[], D:[]};
+  else if(d.length===1) du = {c:d[0].c, N: d[0].e>0 ? [{t:xp(d[0].e)}] : [], D:[]};
+  else if(d[0].c.p<0) du = {c:Fq(-1), N:[{t:polyTex(d.map(function(t){return {c:t.c.mul(-1),e:t.e};})), sum:true}], D:[]};
+  else du = {c:Fq(1), N:[{t:polyTex(d), sum:true}], D:[]};
+
+  var hasPow=false, coefPow=false, hasLin=false, hasConst=false;
+  terms.forEach(function(t){
+    if(t.e>=2){ hasPow=true; if(!(isSum ? t.c.abs() : t.c).isOne()) coefPow=true; }
+    else if(t.e===1) hasLin=true; else hasConst=true;
+  });
+  var notes=[];
+  if(hasPow) notes.push(coefPow ? 'cxn' : 'xn');
+  if(hasLin) notes.push('cx');
+  if(hasConst) notes.push('c');
+
+  var lead = terms[0].c, needOp = isSum || lead.p<0 || lead.q!==1;
+  var steps = [{t: needOp ? '\\ddx'+W(tex) : '\\dd{'+tex+'}'}];
+  if(isSum){
+    var s1='', sPull='', hasPull=false, sRaw='', sMid='';
+    terms.forEach(function(t,i){
+      var neg=t.c.p<0, a=t.c.abs(), mTex=monoTex(a,t.e);
+      var b = a.q!==1 ? '\\ddx'+W(mTex) : '\\dd{'+mTex+'}';
+      s1 += i===0 ? (neg?'-':'')+b : (neg?' - ':' + ')+b;
+      var pBody = b;
+      if(t.e>=1 && !a.isOne()){ hasPull=true; pBody = coefTex(a)+'\\,\\dd{'+xp(t.e)+'}'; }
+      sPull += i===0 ? (neg?'-':'')+pBody : (neg?' - ':' + ')+pBody;
+    });
+    steps.push({t:W(s1)});
+    if(hasPull) steps.push({t:W(sPull)});
+    var first=true;
+    terms.forEach(function(t,i){
+      var neg=t.c.p<0, a=t.c.abs(), rBody, mBody;
+      if(t.e===0){ rBody='0'; }
+      else if(t.e===1){ rBody = a.isOne() ? '1' : coefTex(a)+'\\LP 1\\RP'; mBody = coefTex(a); }
+      else {
+        var cStr = a.isOne() ? '' : coefTex(a)+'\\cdot ';
+        rBody = cStr+t.e+'x^{'+t.e+'-1}';
+        mBody = cStr+t.e+xp(t.e-1);
+      }
+      sRaw += i===0 ? (neg?'-':'')+rBody : (neg?' - ':' + ')+rBody;
+      if(t.e>0){ sMid += first ? (neg?'-':'')+mBody : (neg?' - ':' + ')+mBody; first=false; }
+    });
+    steps.push({t:W(sRaw)});
+    if(sMid && sMid !== sRaw) steps.push({t:W(sMid)});
+    if(d.length>1) steps.push({t:polyTex(d), sum:true});
+  } else if(!isX){
+    var e0 = terms[0].e, sg = lead.p<0 ? '-' : '', aa = lead.abs(), cP = aa.isOne() ? '' : coefTex(aa);
+    if(e0===1){
+      if(!lead.isOne()){
+        steps.push({t:sg+(cP ? cP+'\\,' : '')+'\\dd{x}'});
+        if(cP) steps.push({t:sg+cP+'\\LP 1\\RP'});
+      }
+    } else if(e0>=2){
+      if(!lead.isOne()) steps.push({t:sg+(cP ? cP+'\\,' : '')+'\\dd{'+xp(e0)+'}'});
+      steps.push({t:sg+(cP ? cP+'\\cdot ' : '')+e0+'x^{'+e0+'-1}'});
+      steps.push({t:sg+(cP ? cP+'\\cdot ' : '')+e0+xp(e0-1)});
+    }
+  }
+  var fin = buildTerm(du.c,du.N,du.D);
+  steps.push({t:fin, sum:(du.N.length===1 && !!du.N[0].sum && du.c.isOne())});
+  return {type:'poly', tex:tex, isX:isX, isSum:isSum, steps:dedupeSteps(steps), du:du, notes:notes};
+}
+function sqrtObj(a){
+  var tex = a===1 ? '\\sqrt{x}' : a+'\\sqrt{x}';
+  var du = {c:Fq(a,2), N:[], D:[{t:'\\sqrt{x}'}]};
+  var steps = [{t:'\\dd{'+tex+'}'}];
+  if(a!==1){
+    steps.push({t:a+'\\,\\dd{\\sqrt{x}}'});
+    steps.push({t:a+'\\cdot\\frac{1}{2\\sqrt{x}}'});
+  }
+  steps.push({t:buildTerm(du.c,du.N,du.D)});
+  return {type:'sqrt', tex:tex, isX:false, isSum:false, steps:dedupeSteps(steps), du:du, notes: a===1 ? ['sqrt'] : ['cu','sqrt']};
+}
+function chainObj(o){
+  var inner=o.inner, hpN=o.hp.N||[], hpD=o.hp.D||[];
+  var hpTex = buildTerm(Fq(o.sign), hpN, hpD);
+  var steps = [{t:o.D0}];
+  steps.push({t: hpTex+'\\,'+inner.steps[0].t});
+  if(inner.isX){
+    steps.push({t: hpTex+'\\LP 1\\RP'});
+  } else {
+    for(var k=1;k<inner.steps.length;k++) steps.push({t: hpTex+'\\cdot '+wrapIf(inner.steps[k])});
+  }
+  var du = {c:Fq(o.sign).mul(inner.du.c), N:inner.du.N.concat(hpN), D:inner.du.D.concat(hpD)};
+  steps.push({t:buildTerm(du.c,du.N,du.D)});
+  if(o.over){ du = o.over; steps.push({t:buildTerm(du.c,du.N,du.D)}); }
+  return {type:o.type, tex:o.tex, isX:false, isSum:false, steps:dedupeSteps(steps), du:du, notes:o.notes.concat(inner.notes)};
+}
+
+/* ================= ตัวสร้าง u(x) ================= */
+function genPoly(){
+  for(var g=0; g<40; g++){
+    var T = tpl('poly',7), terms;
+    switch(T){
+      case 0: terms=[{c:Fq(pick([2,3,4,5,6,7,8,9,-2,-3,-4,-5])),e:1}]; break;
+      case 1: terms=[{c:Fq(pick([1,1,1,2,3,-1]),Rn(2,9)),e:1}]; break;
+      case 2: terms=[{c:Fq(pick([1,2,3,4,5,-1,-2,-3])),e:Rn(2,6)}]; break;
+      case 3: terms=[{c:Fq(pick([1,1,2,3,-1]),Rn(2,7)),e:Rn(2,5)}]; break;
+      case 4: terms=[{c:Fq(nz(-4,5)),e:2},{c:Fq(nz(-7,7)),e:1},{c:Fq(Rn(-9,9)),e:0}]; break;
+      case 5: terms=[{c:Fq(nz(-3,4)),e:3},{c:Fq(nz(-6,6)),e:pick([1,2])},{c:Fq(Rn(-9,9)),e:0}]; break;
+      default: terms=[{c:Fq(nz(-3,5)),e:Rn(2,5)},{c:Fq(nz(-9,9)),e:0}];
+    }
+    var v = polyObj(terms);
+    if(v.tex==='x' || v.tex==='-x' || v.du.c.p===0) continue;
+    return v;
+  }
+  return polyObj([{c:Fq(Rn(2,9)),e:2}]);
+}
+function expChain(v){
+  var tex = 'e^{'+v.tex+'}';
+  return chainObj({type:'exp', tex:tex, D0:'\\dd{'+tex+'}', hp:{N:[{t:tex}]}, sign:1, inner:v, notes:['exp']});
+}
+function genExp(){
+  var T = tpl('exp',7), b, k, v, tex;
+  switch(T){
+    case 0: return expChain(polyObj([{c:Fq(pick([1,2,3,4,5,6,-1,-2,-3,-4,-5])),e:1}]));
+    case 1: return expChain(polyObj([{c:Fq(nz(-5,6)),e:1},{c:Fq(nz(-6,6)),e:0}]));
+    case 2: return expChain(polyObj([{c:Fq(pick([1,1,2,3,-1,-2])),e:Rn(2,4)},{c:Fq(Rn(-5,5)),e:0}]));
+    case 3: return expChain(polyObj([{c:Fq(pick([1,-1,2,3]),Rn(2,6)),e:1}]));
+    case 4:
+      b = pick([2,3,5,6,7,10]); v = polyObj([{c:Fq(1),e:1}]); tex = b+'^{x}';
+      return chainObj({type:'exp', tex:tex, D0:'\\dd{'+tex+'}', hp:{N:[{t:tex},{t:lnC(b),ord:0.5}]}, sign:1, inner:v, notes:['ax']});
+    case 5:
+      b = pick([2,3,5,10]); k = pick([2,3,4,5,-1,-2,-3]); v = polyObj([{c:Fq(k),e:1}]); tex = b+'^{'+v.tex+'}';
+      return chainObj({type:'exp', tex:tex, D0:'\\dd{'+tex+'}', hp:{N:[{t:tex},{t:lnC(b),ord:0.5}]}, sign:1, inner:v, notes:['ax']});
+    default:
+      return expChain(sqrtObj(Rn(1,4)));
+  }
+}
+function lnChain(v, over){
+  var tex = '\\ln'+W(v.tex);
+  return chainObj({type:'log', tex:tex, D0:'\\ddx'+tex, hp:{D:[{t:v.tex, sum:v.isSum}]}, sign:1, inner:v, notes:['ln'], over:over});
+}
+function genLog(){
+  var T = tpl('log',7), k, n, b, v, tex;
+  switch(T){
+    case 0:
+      k = Rn(1,9);
+      if(k===1){ v = polyObj([{c:Fq(1),e:1}]);
+        return chainObj({type:'log', tex:'\\ln x', D0:'\\ddx\\ln x', hp:{D:[{t:'x'}]}, sign:1, inner:v, notes:['ln']}); }
+      return lnChain(polyObj([{c:Fq(k),e:1}]), {c:Fq(1), N:[], D:[{t:'x'}]});
+    case 1:
+      n = Rn(2,6);
+      return lnChain(polyObj([{c:Fq(1),e:n}]), {c:Fq(n), N:[], D:[{t:'x'}]});
+    case 2: return lnChain(polyObj([{c:Fq(Rn(1,6)),e:1},{c:Fq(nz(-9,9)),e:0}]));
+    case 3: return lnChain(polyObj([{c:Fq(Rn(1,5)),e:2},{c:Fq(Rn(1,9)),e:0}]));
+    case 4:
+      b = pick([2,3,5,10]); v = polyObj([{c:Fq(1),e:1}]); tex = '\\log_{'+b+'} x';
+      return chainObj({type:'log', tex:tex, D0:'\\ddx'+tex, hp:{D:[{t:'x'},{t:lnC(b),ord:0.5}]}, sign:1, inner:v, notes:['log']});
+    case 5:
+      b = pick([2,3,5,10]); k = Rn(2,7); v = polyObj([{c:Fq(k),e:1}]); tex = '\\log_{'+b+'}'+W(v.tex);
+      return chainObj({type:'log', tex:tex, D0:'\\ddx'+tex, hp:{D:[{t:v.tex},{t:lnC(b),ord:0.5}]}, sign:1, inner:v, notes:['log'],
+        over:{c:Fq(1), N:[], D:[{t:'x'},{t:lnC(b),ord:0.5}]}});
+    default: return lnChain(polyObj([{c:Fq(1),e:2},{c:Fq(nz(-6,6)),e:1},{c:Fq(Rn(1,9)),e:0}]));
+  }
+}
+function genFn(type, names){
+  var f = names[tpl(type+'f', names.length)], o = FN[f];
+  var T = tpl(type+'arg',5), terms;
+  switch(T){
+    case 0: terms=[{c:Fq(1),e:1}]; break;
+    case 1: terms=[{c:Fq(Rn(2,9)),e:1}]; break;
+    case 2: terms=[{c:Fq(pick([1,1,2,3])),e:Rn(2,3)}]; break;
+    case 3: terms=[{c:Fq(Rn(1,5)),e:1},{c:Fq(nz(-6,6)),e:0}]; break;
+    default: terms=[{c:Fq(1,Rn(2,6)),e:1}];
+  }
+  var v = polyObj(terms), A = argWrap(v.tex, v.isX), tex = o.tex+A;
+  return chainObj({type:type, tex:tex, D0:'\\ddx '+tex, hp:{N:o.d(A).map(function(t){return {t:t,ord:1};})}, sign:o.s, inner:v, notes:['F:'+f]});
+}
+function genInv(){
+  var fl = ['SIN','COS','TAN','COT','SEC','CSC'];
+  var f = fl[tpl('invf',6)], T = tpl('invarg',4);
+  var neg = (f==='COS'||f==='COT'||f==='CSC'), sg = neg?'-':'', S1 = neg?-1:1, name = '\\IA'+f;
+  var k=0, a=0, inner;
+  if(T===0) inner = polyObj([{c:Fq(1),e:1}]);
+  else if(T===1){ k=Rn(2,6); inner = polyObj([{c:Fq(k),e:1}]); }
+  else if(T===2){ a=Rn(2,6); inner = polyObj([{c:Fq(1,a),e:1}]); }
+  else inner = polyObj([{c:Fq(1),e:2}]);
+  var v = inner.tex, vsq = T===0 ? 'x^{2}' : W(v)+'^{2}';
+  var a2=a*a, k2=k*k;
+  var vsqE = T===0 ? 'x^{2}' : T===1 ? k2+'x^{2}' : T===2 ? '\\frac{x^{2}}{'+a2+'}' : 'x^{4}';
+  var absE = T===0 ? '\\lvert x\\rvert' : T===1 ? k+'\\lvert x\\rvert' : T===2 ? '\\frac{\\lvert x\\rvert}{'+a+'}' : 'x^{2}';
+  var tex = name + argWrap(v, T===0);
+  var fam = (f==='SIN'||f==='COS') ? 'S' : (f==='TAN'||f==='COT') ? 'T' : 'C';
+  var hp0 = fam==='S' ? '\\frac{1}{\\sqrt{1-'+vsq+'}}' : fam==='T' ? '\\frac{1}{'+vsq+'+1}' : '\\frac{1}{\\left\\lvert '+v+'\\right\\rvert\\sqrt{'+vsq+'-1}}';
+  var hp1 = fam==='S' ? '\\frac{1}{\\sqrt{1-'+vsqE+'}}' : fam==='T' ? '\\frac{1}{'+vsqE+'+1}' : '\\frac{1}{'+absE+'\\sqrt{'+vsqE+'-1}}';
+  hp0 = sg + hp0; hp1 = sg + hp1;
+  var steps = [{t:'\\ddx '+tex}], extra = null, du, absNotes = [];
+  if(T===2){
+    var hpL = fam==='S' ? [
+      sg+'\\frac{1}{\\sqrt{1-\\frac{x^{2}}{'+a2+'}}}',
+      sg+'\\frac{1}{\\sqrt{\\frac{'+a2+'-x^{2}}{'+a2+'}}}',
+      sg+'\\frac{1}{\\frac{\\sqrt{'+a2+'-x^{2}}}{'+a+'}}',
+      sg+'\\frac{'+a+'}{\\sqrt{'+a2+'-x^{2}}}'
+    ] : fam==='T' ? [
+      sg+'\\frac{1}{\\frac{x^{2}}{'+a2+'}+1}',
+      sg+'\\frac{1}{\\frac{x^{2}+'+a2+'}{'+a2+'}}',
+      sg+'\\frac{'+a2+'}{x^{2}+'+a2+'}'
+    ] : [
+      sg+'\\frac{1}{\\frac{\\lvert x\\rvert}{'+a+'}\\sqrt{\\frac{x^{2}}{'+a2+'}-1}}',
+      sg+'\\frac{1}{\\frac{\\lvert x\\rvert}{'+a+'}\\sqrt{\\frac{x^{2}-'+a2+'}{'+a2+'}}}',
+      sg+'\\frac{1}{\\frac{\\lvert x\\rvert\\sqrt{x^{2}-'+a2+'}}{'+a2+'}}',
+      sg+'\\frac{'+a2+'}{\\lvert x\\rvert\\sqrt{x^{2}-'+a2+'}}'
+    ];
+    steps.push({t:hp0+'\\,'+inner.steps[0].t});
+    var mLen = Math.max(hpL.length, inner.steps.length - 1);
+    for(var m=0;m<mLen;m++){
+      var hStr = hpL[Math.min(m, hpL.length - 1)];
+      var dSt  = inner.steps[Math.min(m + 1, inner.steps.length - 1)];
+      steps.push({t:hStr+'\\cdot '+wrapIf(dSt)});
+    }
+  } else if(T===0){
+    steps.push({t:hp0+'\\,\\dd{x}'});
+    steps.push({t:hp0+'\\LP 1\\RP'});
+  } else {
+    steps.push({t:hp0+'\\,'+inner.steps[0].t});
+    for(var i=1;i<inner.steps.length;i++) steps.push({t:hp1+'\\cdot '+wrapIf(inner.steps[i])});
+  }
+  if(fam==='S'){
+    if(T===0) du={c:Fq(S1),N:[],D:[{t:'\\sqrt{1-x^{2}}'}]};
+    else if(T===1) du={c:Fq(S1*k),N:[],D:[{t:'\\sqrt{1-'+k2+'x^{2}}'}]};
+    else if(T===2) du={c:Fq(S1),N:[],D:[{t:'\\sqrt{'+a2+'-x^{2}}'}]};
+    else du={c:Fq(2*S1),N:[{t:'x'}],D:[{t:'\\sqrt{1-x^{4}}'}]};
+  } else if(fam==='T'){
+    if(T===0) du={c:Fq(S1),N:[],D:[{t:'x^{2}+1',sum:true}]};
+    else if(T===1) du={c:Fq(S1*k),N:[],D:[{t:k2+'x^{2}+1',sum:true}]};
+    else if(T===2) du={c:Fq(S1*a),N:[],D:[{t:'x^{2}+'+a2,sum:true}]};
+    else du={c:Fq(2*S1),N:[{t:'x'}],D:[{t:'x^{4}+1',sum:true}]};
+  }
+ else {
+    if(T===0) du={c:Fq(S1),N:[],D:[{t:'\\lvert x\\rvert'},{t:'\\sqrt{x^{2}-1}'}]};
+    else if(T===1){ absNotes.push('absk'); extra=sg+'\\frac{'+k+'}{'+k+'\\lvert x\\rvert\\sqrt{'+k2+'x^{2}-1}}'; du={c:Fq(S1),N:[],D:[{t:'\\lvert x\\rvert'},{t:'\\sqrt{'+k2+'x^{2}-1}'}]}; }
+    else if(T===2){ absNotes.push('absq'); du={c:Fq(S1*a),N:[],D:[{t:'\\lvert x\\rvert'},{t:'\\sqrt{x^{2}-'+a2+'}'}]}; }
+    else { absNotes.push('abs2'); extra=sg+'\\frac{2x}{x^{2}\\sqrt{x^{4}-1}}'; du={c:Fq(2*S1),N:[],D:[{t:'x'},{t:'\\sqrt{x^{4}-1}'}]}; }
+  }
+  if(extra) steps.push({t:extra});
+  steps.push({t:buildTerm(du.c,du.N,du.D)});
+  return {type:'inv', tex:tex, isX:false, isSum:false, steps:dedupeSteps(steps), du:du, notes:['I:'+f].concat(absNotes).concat(inner.notes)};
+}
+var GEN = {
+  poly: genPoly, exp: genExp, log: genLog,
+  trig: function(){ return genFn('trig', TRIG); },
+  inv : genInv,
+  hyp : function(){ return genFn('hyp', HYP); }
+};
+
+/* ================= สร้างโจทย์ + เฉลย ================= */
+function ruleOf(f){ var o=FN[f]; return '\\ddx '+o.tex+' u = '+(o.s<0?'-':'')+o.d(' u').join('\\,')+'\\,\\dudx'; }
+function noteTex(k){
+  if(k.indexOf('F:')===0) return ruleOf(k.slice(2));
+  if(k.indexOf('I:')===0) return INV_RULE[k.slice(2)] || '';
+  return NOTE_TEX[k] || '';
+}
+function buildProblem(f,g,key){
+  var o = FN[f], s = o.s;
+  var a = S.coefOuter ? pick([2,3,4,5,-1,-2,-3]) : 1;
+  var A = argWrap(g.tex, g.isX), Ft = o.tex + A, fp = o.d(A), fpT = fp.join('\\,');
+  var aT = signStr(a), c = a*s, cT = signStr(c), sF = (s<0?'-':'') + fpT;
+  var L = [];
+  if(a!==1){ L.push(['\\dydx', '\\ddx'+W(aT+Ft)]); L.push(['', aT+'\\ddx '+Ft]); }
+  else L.push(['\\dydx', '\\ddx '+Ft]);
+  if(g.isX){
+    if(a!==1){ L.push(['', aT+W(sF+'\\,\\dd{x}')]); L.push(['', cT+fpT+'\\LP 1\\RP']); }
+    else { L.push(['', sF+'\\,\\dd{x}']); L.push(['', sF+'\\LP 1\\RP']); }
+  }
+  else {
+    var D = g.steps;
+    if(a!==1){ L.push(['', aT+W(sF+'\\,'+D[0].t)]); L.push(['', cT+fpT+'\\cdot '+D[0].t]); }
+    else L.push(['', sF+'\\,'+D[0].t]);
+    for(var k=1;k<D.length;k++) L.push(['', cT+fpT+'\\cdot '+wrapIf(D[k])]);
+  }
+  var fin = buildTerm(Fq(c).mul(g.du.c), g.du.N.concat(fp.map(function(t){return {t:t,ord:1};})), g.du.D);
+  L.push(['', fin]);
+  var lines = [];
+  L.forEach(function(r){ if(!lines.length || lines[lines.length-1][1] !== r[1]) lines.push(r); });
+  var seen = {}, notes = [];
+  g.notes.forEach(function(k){ if(k==='F:'+f || seen[k]) return; seen[k]=1; var t = noteTex(k); if(t) notes.push(t); });
+  return {f:f, t:g.type, key:key, a:a, yTex:'y = '+aT+Ft, lines:lines, finalTex:fin, rule:ruleOf(f), notes:notes};
+}
+function makeProblem(f,t,used){
+  for(var k=0;k<150;k++){
+    var g = GEN[t](), key = f+'|'+g.tex;
+    if(!used.has(key)) return buildProblem(f,g,key);
+  }
+  return null;
+}
+function selFormulas(){ var fam = S.family, list = fam==='hyp' ? HYP : TRIG; return list.filter(function(f){ return S[fam][f]; }); }
+function selTypes(){ return TYPES.filter(function(t){ return S.types[t]; }); }
+
+function pairOrder(fsel,tsel){
+  var cnt = {}; fsel.forEach(function(f){ cnt[f]=0; });
+  P.forEach(function(p){ if(cnt[p.f]!==undefined) cnt[p.f]++; });
+  var F = shuffle(fsel.slice()).sort(function(a,b){ return cnt[a]-cnt[b]; });
+  var T = shuffle(tsel.slice()), nf = F.length, nt = T.length, out = [];
+  for(var r=0;r<nt;r++){
+    var round = [];
+    for(var i=0;i<nf;i++) round.push([F[i], T[(i+r)%nt]]);
+    out = out.concat(r===0 ? round : shuffle(round));
+  }
+  return out;
+}
+function fill(){
+  var fsel = selFormulas(), tsel = selTypes();
+  if(!fsel.length || !tsel.length) return;
+  var used = new Set(P.map(function(p){return p.key;})), pool = [], fails = 0;
+  var maxFails = fsel.length*tsel.length*3 + 10;
+  while(P.length < S.count && fails < maxFails){
+    if(!pool.length) pool = pairOrder(fsel,tsel).reverse();
+    var pr = pool.pop(), p = makeProblem(pr[0],pr[1],used);
+    if(p){ used.add(p.key); P.push(p); openSol.push(false); } else fails++;
+  }
+}
+function generateAll(){ tplCycle = {}; P = []; openSol = []; showAll = false; fill(); return P.length; }
+/* สุ่มใหม่รายข้อ: ใช้กลุ่มสูตรเดียวกับแบบฝึกหัดปัจจุบันเสมอ (กันการปนกันของตรีโกณมิติกับไฮเปอร์โบลิก) */
+function rerollOne(i){
+  var tsel = selTypes(), fam = P.length ? famOf(P[0].f) : S.family, fsel;
+  if(fam===S.family) fsel = selFormulas();
+  else fsel = (fam==='hyp' ? HYP : TRIG).filter(function(f){ return P.some(function(p){ return p.f===f; }); });
+  if(!fsel.length || !tsel.length){ toast('กรุณาเลือกสูตรและชนิดของ u(x) อย่างน้อยอย่างละ 1 รายการ'); return; }
+  var used = new Set(P.map(function(p){return p.key;}));
+  var pairs = shuffle(cart(fsel,tsel));
+  for(var n=0;n<pairs.length;n++){
+    var np = makeProblem(pairs[n][0],pairs[n][1],used);
+    if(np){ P[i]=np; openSol[i]=false; showAll=false; save(); syncTop(); updateCard(i); return; }
+  }
+  toast('ไม่สามารถสุ่มโจทย์ใหม่ที่ไม่ซ้ำกับข้ออื่นได้');
+}
+
+/* ================= Storage: การตั้งค่า + โจทย์ปัจจุบัน ================= */
+function defaults(){ return JSON.parse(JSON.stringify(DEF)); }
+function merge(d,s){
+  if(!s || typeof s!=='object') return d;
+  for(var k in d){
+    if(s[k]===undefined) continue;
+    if(d[k] && typeof d[k]==='object'){
+      if(s[k] && typeof s[k]==='object') for(var kk in d[k]) if(typeof s[k][kk]==='boolean') d[k][kk]=s[k][kk];
+    } else if(typeof s[k]===typeof d[k]) d[k]=s[k];
+  }
+  d.count = clamp(parseInt(d.count,10)||10,1,40);
+  d.lineCount = clamp(parseInt(d.lineCount,10)||4,1,15);
+  d.mathScale = clamp(parseInt(d.mathScale,10)||100,70,160);
+  if(d.cols!==1 && d.cols!==2) d.cols=1;
+  if(d.inv!=='arc' && d.inv!=='pow') d.inv='arc';
+  if(['dotted','dashed','solid'].indexOf(d.lineStyle)<0) d.lineStyle='dotted';
+  if(d.theme!=='light' && d.theme!=='dark') d.theme='light';
+  if(d.family!=='trig' && d.family!=='hyp') d.family='trig';
+  var other = d.family==='trig' ? 'hyp' : 'trig';
+  Object.keys(d[other]).forEach(function(f){ d[other][f]=false; });
+  return d;
+}
+function okStr(s){ return typeof s==='string' && s.indexOf('<')<0; }
+function validP(p){
+  return !!p && typeof p==='object' && !!FN[p.f] && !!TCOL[p.t] && okStr(p.key) && okStr(p.yTex) &&
+    Array.isArray(p.lines) && p.lines.length>0 && p.lines.every(function(r){ return Array.isArray(r) && r.length===2 && okStr(r[0]) && okStr(r[1]); }) &&
+    okStr(p.finalTex) && okStr(p.rule) && Array.isArray(p.notes) && p.notes.every(okStr);
+}
+function validList(list){ return Array.isArray(list) && list.length>0 && list.every(validP) && new Set(list.map(function(p){return p.key;})).size===list.length; }
+function load(){
+  S = defaults(); var stored = null;
+  try{
+    var o = JSON.parse(localStorage.getItem(LS_KEY)||'null');
+    if(o && o.S) S = merge(S,o.S);
+    if(o && o.d===DATA_VER && Array.isArray(o.P)) stored = o.P;
+  }catch(e){}
+  P = (stored && validList(stored)) ? stored : [];
+}
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify({v:2,d:DATA_VER,S:S,P:P})); }catch(e){} }
+
+/* ================= บันทึกแบบฝึกหัด: IndexedDB (ไม่จำกัดจำนวนชุด) + สำรองด้วย LocalStorage ================= */
+var dbPromise = null, persistAsked = false;
+function lsSavedRaw(){ try{ var a = JSON.parse(localStorage.getItem(LS_SAVED)||'[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+function validItem(x){ return !!x && typeof x.id==='string' && typeof x.name==='string' && typeof x.time==='number' && validList(x.P); }
+function idbRun(db, mode, fn){
+  return new Promise(function(res, rej){
+    var tx; try{ tx = db.transaction(IDB_STORE, mode); }catch(e){ rej(e); return; }
+    var r = fn(tx.objectStore(IDB_STORE));
+    tx.oncomplete = function(){ res(r ? r.result : undefined); };
+    tx.onerror = function(){ rej(tx.error); };
+    tx.onabort = function(){ rej(tx.error || new Error('aborted')); };
+  });
+}
+function openDB(){
+  if(dbPromise) return dbPromise;
+  dbPromise = new Promise(function(res){
+    var done = false; function fin(v){ if(!done){ done = true; res(v); } }
+    try{
+      if(!window.indexedDB){ fin(null); return; }
+      var rq = indexedDB.open(IDB_NAME, 1);
+      rq.onupgradeneeded = function(){ var db = rq.result; if(!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE, {keyPath:'id'}); };
+      rq.onsuccess = function(){ fin(rq.result); };
+      rq.onerror = function(e){ if(e && e.preventDefault) e.preventDefault(); fin(null); };
+      rq.onblocked = function(){ fin(null); };
+      setTimeout(function(){ fin(null); }, 5000);
+    }catch(e){ fin(null); }
+  }).then(function(db){
+    if(!db) return null;
+    var old = lsSavedRaw().filter(validItem);
+    if(!old.length) return db;
+    return idbRun(db,'readwrite',function(st){ old.forEach(function(it){ st.put(it); }); return null; })
+      .then(function(){ try{ localStorage.removeItem(LS_SAVED); }catch(e){} return db; })
+      .catch(function(){ return db; });
+  });
+  return dbPromise;
+}
+function savedAll(){
+  return openDB().then(function(db){
+    var p = db ? idbRun(db,'readonly',function(st){ return st.getAll(); }) : Promise.resolve(lsSavedRaw());
+    return p.then(function(a){ return (a||[]).filter(validItem).sort(function(x,y){ return y.time - x.time; }); });
+  }).catch(function(){ return []; });
+}
+function savedPut(item){
+  if(!persistAsked){ persistAsked = true; try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){}); }catch(e){} }
+  return openDB().then(function(db){
+    if(db) return idbRun(db,'readwrite',function(st){ st.put(item); return null; });
+    var a = lsSavedRaw(); a.unshift(item); localStorage.setItem(LS_SAVED, JSON.stringify(a));
+  });
+}
+function savedDel(id){
+  return openDB().then(function(db){
+    if(db) return idbRun(db,'readwrite',function(st){ st['delete'](id); return null; });
+    var a = lsSavedRaw().filter(function(x){ return !x || x.id!==id; }); localStorage.setItem(LS_SAVED, JSON.stringify(a));
+  });
+}
+function fmtDate(t){
+  try{ return new Date(t).toLocaleString('th-TH',{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}); }
+  catch(e){ return new Date(t).toISOString().slice(0,16).replace('T',' '); }
+}
+var savedToken = 0;
+function renderSaved(){
+  var my = ++savedToken, box = qs('#saveList');
+  if(!box.children.length) box.innerHTML = '<li class="sv-empty">กำลังโหลด…</li>';
+  return savedAll().then(function(list){
+    if(my !== savedToken) return;
+    qs('#cnt-saved').textContent = '('+list.length+' ชุด)';
+    if(!list.length){ box.innerHTML = '<li class="sv-empty">ยังไม่มีแบบฝึกหัดที่บันทึกไว้</li>'; return; }
+    box.innerHTML = list.map(function(it){
+      var fam = famOf(it.P[0].f)==='hyp' ? 'ไฮเปอร์โบลิก' : 'ตรีโกณมิติ';
+      return '<li class="sv-item"><div class="sv-info"><b title="'+esc(it.name)+'">'+esc(it.name)+'</b><small>'+it.P.length+' ข้อ · '+fam+' · '+esc(fmtDate(it.time))+'</small></div>'+
+        '<div class="sv-btns"><button type="button" class="mini" data-load="'+esc(it.id)+'">เปิด</button><button type="button" class="mini del" data-del="'+esc(it.id)+'">ลบ</button></div></li>';
+    }).join('');
+  });
+}
+function saveExercise(){
+  if(!P.length){ toast('ยังไม่มีโจทย์ให้บันทึก'); return; }
+  var inp = qs('#inSaveName'), now = Date.now();
+  var name = (inp.value||'').trim() || ('แบบฝึกหัด '+fmtDate(now));
+  var item = {id: now+'-'+Math.floor(Math.random()*1e9), name:name.slice(0,80), time:now, P:JSON.parse(JSON.stringify(P))};
+  savedPut(item).then(function(){ inp.value=''; renderSaved(); toast('บันทึกแบบฝึกหัดเรียบร้อยแล้ว'); })
+    .catch(function(){ toast('บันทึกไม่สำเร็จ: พื้นที่จัดเก็บของอุปกรณ์เต็ม'); });
+}
+function openExercise(id){
+  savedAll().then(function(list){
+    var it = list.filter(function(x){ return x.id===id; })[0];
+    if(!it){ toast('ไม่พบแบบฝึกหัดที่บันทึกไว้'); renderSaved(); return; }
+    P = JSON.parse(JSON.stringify(it.P)); openSol = P.map(function(){ return false; }); showAll = false;
+    S.count = clamp(P.length,1,40); qs('#inCount').value = S.count;
+    save(); syncTop(); renderBody();
+    if(isNarrow()) setPanel(false);
+    toast('เปิดแบบฝึกหัด "'+it.name+'" แล้ว');
+  });
+}
+function deleteExercise(id){
+  if(!confirm('ต้องการลบแบบฝึกหัดที่บันทึกไว้นี้หรือไม่?')) return;
+  savedDel(id).then(function(){ renderSaved(); toast('ลบแล้ว'); }).catch(function(){ toast('ลบไม่สำเร็จ'); });
+}
+
+/* ================= MathJax helpers ================= */
+var chain = Promise.resolve();
+function queue(fn){ chain = chain.then(fn).catch(function(e){ console.error(e); }); return chain; }
+function typeset(els){
+  els = els.filter(Boolean);
+  if(!mjReady || !els.length) return Promise.resolve();
+  return MathJax.typesetPromise(els).catch(function(e){ console.warn('MathJax:',e); });
+}
+function clearM(els){ if(!mjReady || !MathJax.typesetClear) return; try{ MathJax.typesetClear(els.filter(Boolean)); }catch(e){} }
+function htmlToEl(h){ var d=document.createElement('div'); d.innerHTML=h.trim(); return d.firstElementChild; }
+
+/* ================= HTML ของแบบฝึกหัด ================= */
+function linesHTML(){ return S.showLines ? '<div class="wlines '+S.lineStyle+'">'+'<div class="wl"></div>'.repeat(S.lineCount)+'</div>' : ''; }
+function solHTML(p){
+  var rows = p.lines.map(function(r){ return r[0]+' &amp;= '+r[1]; }).join(' \\\\[6pt] ');
+  var allRules = [p.rule].concat(p.notes || []);
+  return '<div class="sol-h">แสดงวิธีทำ</div>'+
+    '<div class="mx">\\[\\begin{aligned}'+rows+'\\end{aligned}\\]</div>'+
+    '<div class="final"><div class="sol-h">ตอบ</div><div><span class="m">\\(\\displaystyle \\dydx = '+p.finalTex+'\\)</span></div></div>'+
+    '<div class="notes"><div class="sol-h">สูตรที่ใช้</div><ol>'+
+    allRules.map(function(n){ return '<li><span class="m">\\(\\displaystyle '+n+'\\)</span></li>'; }).join('')+'</ol></div>';
+}
+function cardHTML(i){
+  var p = P[i], o = !!openSol[i];
+  var tags = S.showTags ? '<span class="chip cf">สูตร '+p.f+' <i>u</i></span><span class="chip ct"><i>u</i>(<i>x</i>): '+TNAME[p.t]+'</span>' : '';
+  return '<article class="card" id="card-'+i+'" style="--c1:'+FCOL[p.f]+';--c2:'+TCOL[p.t]+'">'+
+    '<div class="cstrip"><span class="qno">'+(i+1)+'</span>'+tags+
+    '<span class="cbtns no-print"><button type="button" class="mini" data-act="reroll" data-i="'+i+'">สุ่มโจทย์</button>'+
+    '<button type="button" class="mini'+(o?' on':'')+'" data-act="sol" data-i="'+i+'">'+(o?'ซ่อนเฉลย':'เฉลย')+'</button></span></div>'+
+    '<div class="qbody">\\(\\displaystyle '+p.yTex+'\\)</div>'+ linesHTML() +
+    '<div class="sol"'+(o?' data-ready="1"':' hidden')+'>'+(o?solHTML(p):'')+'</div></article>';
+}
+function keyInner(){
+  return '<h3>'+KEY_TITLE+'</h3><ol class="keylist">'+
+    P.map(function(p,i){ return '<li><span class="kn">'+(i+1)+'.</span><span class="ans m">\\(\\displaystyle \\dydx = '+p.finalTex+'\\)</span></li>'; }).join('')+'</ol>';
+}
+function boxFormulas(){
+  if(!P.length) return {fam:S.family, list:[]};
+  var fam = famOf(P[0].f), list = fam==='hyp' ? HYP : TRIG, set = {};
+  P.forEach(function(p){ set[p.f] = 1; });
+  if(S.family===fam) list.forEach(function(f){ if(S[fam][f]) set[f] = 1; });
+  return {fam:fam, list:list.filter(function(f){ return set[f]; })};
+}
+function formulaBox(){
+  var b = boxFormulas(); if(!b.list.length) return '';
+  var title = b.fam==='hyp' ? 'สูตรฟังก์ชันไฮเปอร์โบลิก' : 'สูตรฟังก์ชันตรีโกณมิติ';
+  return '<section class="fbox"><div class="fbox-h">'+title+'</div><div class="fgrid">'+
+    b.list.map(function(f){ return '<div class="fitem" style="--c1:'+FCOL[f]+'"><span class="m">\\(\\displaystyle '+ruleOf(f)+'\\)</span></div>'; }).join('')+'</div></section>';
+}
+function bodyHTML(){
+  if(!P.length){
+    if(!selFormulas().length || !selTypes().length) return '<div class="empty">กรุณาเลือก <b>สูตร</b> อย่างน้อย 1 สูตร และ <b>ชนิดของ u(x)</b> อย่างน้อย 1 ชนิด ที่หน้าต่างการตั้งค่า</div>';
+    return '<div class="empty">กดปุ่ม <b>สุ่มโจทย์</b> เพื่อสร้างแบบฝึกหัด</div>';
+  }
+  var h = '<div class="instr"><b>จงหาอนุพันธ์ของฟังก์ชันต่อไปนี้</b></div>';
+  if(S.showFormula) h += formulaBox();
+  var step = S.cols===2 ? 2 : 1;
+  h += '<div class="plist">';
+  for(var i=0;i<P.length;i+=step){
+    h += '<div class="prow c'+step+'">';
+    for(var j=i;j<Math.min(i+step,P.length);j++) h += cardHTML(j);
+    h += '</div>';
+  }
+  h += '</div>';
+  if(S.showKey) h += '<section class="key" id="keySec">'+keyInner()+'</section>';
+  return h;
+}
+
+/* ================= Render ================= */
+function renderHead(){
+  var s = '';
+  if(S.showTitle) s += '<h2 class="ws-title">'+TITLE+'</h2>';
+  if(S.showCourse) s += '<div class="ws-line ws-course"><span><b>วิชา</b> '+esc(S.course)+'</span><span><b>อาจารย์</b> '+esc(S.teacher)+'</span></div>';
+  if(S.showStudent) s +=
+    '<div class="ws-line"><span class="fld" style="flex:6 1 0"><b>ชื่อ–สกุล</b><i class="bl"></i></span><span class="fld" style="flex:1.6 1 0"><b>เลขที่</b><i class="bl"></i></span><span class="fld" style="flex:1.8 1 0"><b>ชั้นปีที่</b><i class="bl"></i></span></div>'+
+    '<div class="ws-line"><span class="fld" style="flex:3.4 1 0"><b>คณะ</b><i class="bl"></i></span><span class="fld" style="flex:3.4 1 0"><b>สาขาวิชา</b><i class="bl"></i></span><span class="fld" style="flex:1.6 1 0"><b>Sec</b><i class="bl"></i></span></div>';
+  qs('#wsHead').innerHTML = s;
+}
+function renderBody(){
+  return queue(function(){
+    var b = qs('#wsBody');
+    clearM([b]);
+    b.innerHTML = R(bodyHTML());
+    fitCredits();
+    return typeset([b]).then(fitKey);
+  });
+}
+function updateCard(i){
+  return queue(function(){
+    var old = document.getElementById('card-'+i);
+    if(!old){ var b=qs('#wsBody'); clearM([b]); b.innerHTML=R(bodyHTML()); return typeset([b]).then(fitKey); }
+    clearM([old]);
+    var nc = htmlToEl(R(cardHTML(i)));
+    old.parentNode.replaceChild(nc, old);
+    var els = [nc];
+    var fb = qs('#wsBody .fbox');
+    if(fb){ clearM([fb]); var nf = htmlToEl(R(formulaBox())); if(nf){ fb.parentNode.replaceChild(nf, fb); els.push(nf); } }
+    var k = document.getElementById('keySec');
+    if(k){ clearM([k]); k.innerHTML = R(keyInner()); els.push(k); }
+    return typeset(els).then(fitKey);
+  });
+}
+function toggleOne(i){
+  if(!P[i]) return;
+  openSol[i] = !openSol[i];
+  showAll = P.length>0 && P.every(function(_,j){ return !!openSol[j]; });
+  syncTop();
+  queue(function(){
+    var card = document.getElementById('card-'+i); if(!card) return;
+    var sol = card.querySelector('.sol'), btn = card.querySelector('[data-act="sol"]');
+    var o = !!openSol[i];
+    btn.textContent = o ? 'ซ่อนเฉลย' : 'เฉลย';
+    btn.classList.toggle('on', o);
+    if(o){
+      if(!sol.dataset.ready){ sol.innerHTML = R(solHTML(P[i])); sol.dataset.ready='1'; sol.hidden=false; return typeset([sol]); }
+      sol.hidden = false;
+    } else sol.hidden = true;
+  });
+}
+function toggleAll(){
+  if(!P.length){ toast('ยังไม่มีโจทย์'); return; }
+  showAll = !showAll; openSol = P.map(function(){ return showAll; });
+  syncTop(); renderBody();
+}
+function regen(){
+  var n = generateAll();
+  save(); syncTop(); renderBody();
+  if(selFormulas().length && selTypes().length && n < S.count) toast('สร้างได้ '+n+' ข้อ (จำนวนโจทย์ที่ไม่ซ้ำมีจำกัด)');
+}
+function adjustCount(){
+  if(!selFormulas().length || !selTypes().length){ regen(); return; }
+  var mismatch = P.some(function(p){ return famOf(p.f)!==S.family || !S[S.family][p.f] || !S.types[p.t]; });
+  if(mismatch){ regen(); return; }
+  if(S.count < P.length){ P = P.slice(0,S.count); openSol = openSol.slice(0,S.count); }
+  else fill();
+  showAll = P.length>0 && P.every(function(_,j){ return !!openSol[j]; });
+  save(); syncTop(); renderBody();
+  if(P.length < S.count) toast('สร้างได้ '+P.length+' ข้อ (จำนวนโจทย์ที่ไม่ซ้ำมีจำกัด)');
+}
+
+/* ================= UI sync ================= */
+function syncTop(){
+  qs('#btnSol .lbl').textContent = showAll ? 'ซ่อนเฉลย' : 'แสดงเฉลย';
+  qs('#btnSol .ic').innerHTML = showAll ? ICON.eyeOff : ICON.eye;
+  qs('#btnSol').classList.toggle('on', showAll);
+  qs('#btnTheme .lbl').textContent = S.theme==='dark' ? 'สว่าง' : 'มืด';
+  qs('#btnTheme .ic').innerHTML = S.theme==='dark' ? ICON.sun : ICON.moon;
+  qs('#btnPanel .lbl').textContent = S.panelOpen ? 'ปิดตั้งค่า' : 'เปิดตั้งค่า';
+  qs('#btnPanel').classList.toggle('on', S.panelOpen);
+  qs('#btnSol').setAttribute('aria-pressed', String(showAll));
+  qs('#btnPanel').setAttribute('aria-expanded', String(S.panelOpen));
+}
+function applyTheme(){
+  document.documentElement.setAttribute('data-theme', S.theme);
+  var m = document.querySelector('meta[name="theme-color"]');
+  if(m) m.setAttribute('content', S.theme==='dark' ? '#1e150b' : '#4a2f08');
+}
+function applyScale(){ qs('#sheet').style.setProperty('--ms', String(S.mathScale/100)); }
+function isNarrow(){ return window.matchMedia('(max-width: 900px)').matches; }
+function applyPanel(){
+  qs('#app').classList.toggle('closed', !S.panelOpen);
+  document.body.classList.toggle('lock', S.panelOpen && isNarrow());
+}
+function setPanel(v){
+  S.panelOpen = v; applyPanel(); syncTop(); save();
+  if(v){ var sb = qs('#sidebar'); if(sb) sb.scrollTop = 0; }
+  requestAnimationFrame(function(){ fitCredits(); fitKey(); });
+}
+function syncGroup(g){
+  qsa('input[data-group="'+g+'"]').forEach(function(inp){
+    inp.checked = !!S[g][inp.dataset.id];
+    var o = inp.closest('.opt'); if(o) o.classList.toggle('on', inp.checked);
+  });
+}
+function syncFamily(){
+  qs('#sec-trig').classList.toggle('off', S.family!=='trig');
+  qs('#sec-hyp').classList.toggle('off', S.family!=='hyp');
+}
+function setFamily(g){
+  if(S.family===g) return;
+  var other = g==='trig' ? 'hyp' : 'trig';
+  Object.keys(S[other]).forEach(function(k){ S[other][k]=false; });
+  S.family = g;
+  toast(g==='hyp' ? 'เปลี่ยนเป็นสูตรฟังก์ชันไฮเปอร์โบลิก' : 'เปลี่ยนเป็นสูตรฟังก์ชันตรีโกณมิติ');
+}
+function syncLabels(){
+  qsa('.row').forEach(function(r){
+    var st = r.querySelector('.st[data-on]'), inp = r.querySelector('input[type="checkbox"][data-key]');
+    if(st && inp) st.textContent = inp.checked ? st.dataset.on : st.dataset.off;
+  });
+  qs('#lineOpts').classList.toggle('dim', !S.showLines);
+  qs('#lineCountVal').textContent = S.lineCount;
+  qs('#msVal').textContent = S.mathScale+'%';
+}
+function syncForm(){
+  ['trig','hyp','types'].forEach(syncGroup);
+  syncFamily();
+  qsa('#sidebar [data-key]').forEach(function(inp){
+    var k = inp.dataset.key;
+    if(inp.type==='checkbox') inp.checked = !!S[k];
+    else if(inp.type==='radio') inp.checked = String(S[k])===inp.value;
+    else inp.value = S[k];
+  });
+  syncLabels();
+}
+function formulaOptsHTML(g,list){
+  return list.map(function(f){ return '<label class="opt" style="--c:'+FCOL[f]+'"><input type="checkbox" data-group="'+g+'" data-id="'+f+'"><span class="otx">\\(\\ddx '+FN[f].tex+' u\\)</span></label>'; }).join('');
+}
+function typeOptsHTML(){
+  return TYPES.map(function(t,i){ return '<label class="opt" style="--c:'+TCOL[t]+'"><input type="checkbox" data-group="types" data-id="'+t+'"><span class="otx"><b>'+(i+1)+'. '+TNAME[t]+'</b><small>\\('+TEX_EX[t]+'\\)</small></span></label>'; }).join('');
+}
+function rebuildTypeOpts(){
+  return queue(function(){
+    var box = qs('#optTypes');
+    clearM([box]);
+    box.innerHTML = R(typeOptsHTML());
+    syncGroup('types');
+    return typeset([box]);
+  });
+}
+
+/* ================= เฉลยท้ายแบบฝึกหัดบนจอ: 2 คอลัมน์ ถ้ายาวเกินเหลือ 1 คอลัมน์ ================= */
+function fitKey(){
+  var list = document.querySelector('#keySec .keylist'); if(!list) return;
+  list.classList.remove('one');
+  if(!mjReady) return;
+  var svgs = list.querySelectorAll('.ans svg'); if(!svgs.length) return;
+  list.classList.add('measure');
+  var maxW = 0;
+  for(var i=0;i<svgs.length;i++){ var w = svgs[i].getBoundingClientRect().width; if(w > maxW) maxW = w; }
+  var li = list.querySelector('li'), kn = li ? li.querySelector('.kn') : null;
+  var knW = kn ? kn.getBoundingClientRect().width + 8 : 40;
+  var cols2 = getComputedStyle(list).gridTemplateColumns.trim().split(/\s+/).length >= 2;
+  var screenAvail = (cols2 && li) ? li.clientWidth - knW : Infinity;
+  var printAvail = (PRINT_W - 2*16 - 4 - 20)/2 - knW;
+  list.classList.remove('measure');
+  list.classList.toggle('one', maxW > Math.min(screenAvail, printAvail));
+}
+
+/* ================= เครดิตบนจอ: บรรทัดเดียว ไม่ทับกัน ================= */
+function fitCredits(){
+  var el = qs('#credits'); if(!el) return;
+  el.style.fontSize = '';
+  var fsz = parseFloat(getComputedStyle(el).fontSize) || 14.5, g = 0;
+  while(el.scrollWidth > el.clientWidth + 0.5 && fsz > 4 && g++ < 100){ fsz -= 0.2; el.style.fontSize = fsz+'px'; }
+}
+
+/* ================= จัดหน้าสำหรับพิมพ์: A4 + เครดิต + เลขหน้าทุกหน้า + เฉลยขึ้นหน้าใหม่ ================= */
+function cloneClean(el){
+  var c = el.cloneNode(true);
+  slice(c.querySelectorAll('.no-print,[hidden]')).forEach(function(n){ if(n.parentNode) n.parentNode.removeChild(n); });
+  c.removeAttribute('id');
+  slice(c.querySelectorAll('[id]')).forEach(function(n){ n.removeAttribute('id'); });
+  return c;
+}
+function buildPrint(){
+  var root = qs('#printRoot');
+  root.innerHTML = '';
+  root.style.setProperty('--ms', String(S.mathScale/100));
+  var credHTML = qs('#credits').innerHTML, pages = [], ct = null;
+
+  function addPage(){
+    var pg = document.createElement('div'); pg.className = 'ppage';
+    pg.innerHTML = '<div class="pcontent"></div><div class="pfoot"><div class="pcred">'+credHTML+'<span class="pnum"></span></div></div>';
+    root.appendChild(pg); pages.push(pg);
+    ct = pg.querySelector('.pcontent');
+  }
+  function over(){ return ct.scrollHeight > ct.clientHeight + 1; }
+  /* กล่องที่สูงเกินพื้นที่ว่างของหน้า: ย่อให้พอดีพื้นที่ที่เหลือ และชดเชยพื้นที่ว่างจากการย่อ */
+  function fitBlock(el){
+    var r = 1; el.style.transformOrigin = 'top left';
+    for(var k=0;k<5;k++){
+      var h = el.offsetHeight, avail = ct.clientHeight - el.offsetTop - 2;
+      if(!h || avail <= 20 || h*r <= avail) break;
+      r = Math.max(0.35, avail/h*0.995);
+      el.style.width = (100/r)+'%';
+      el.style.transform = 'scale('+r+')';
+    }
+    if(r < 1) el.style.marginBottom = (-(el.offsetHeight*(1-r)))+'px';
+  }
+  function place(el){
+    ct.appendChild(el);
+    if(!over()) return;
+    var hasProb = slice(ct.children).some(function(c){ return c !== el && c.classList && c.classList.contains('prow'); });
+    var remain = ct.clientHeight - el.offsetTop - 2;
+    if(!hasProb && el.classList && el.classList.contains('prow') && remain >= 180 && el.offsetHeight * 0.55 <= remain){
+      fitBlock(el);
+      return;
+    }
+    if(ct.children.length > 1){ ct.removeChild(el); addPage(); ct.appendChild(el); if(!over()) return; }
+    fitBlock(el);
+  }
+  function mkKey(title, one){
+    var s = document.createElement('section'); s.className = 'key';
+    s.innerHTML = '<h3></h3><ol class="keylist'+(one?' one':'')+'"></ol>';
+    s.querySelector('h3').textContent = title;
+    return s;
+  }
+  function needOneCol(ol){
+    ol.classList.remove('one'); ol.classList.add('measure');
+    var need = false;
+    slice(ol.children).forEach(function(li){
+      var ans = li.querySelector('.ans'), svg = ans && ans.querySelector('svg');
+      if(svg && svg.getBoundingClientRect().width > ans.getBoundingClientRect().width + 0.5) need = true;
+    });
+    ol.classList.remove('measure');
+    return need;
+  }
+  function placeKey(src){
+    var lis = slice(src.querySelectorAll('.keylist > li')).map(cloneClean);
+    if(ct.children.length) addPage();
+    var box = mkKey(KEY_TITLE, false); ct.appendChild(box);
+    var ol = box.querySelector('ol');
+    lis.forEach(function(li){ ol.appendChild(li); });
+    var one = needOneCol(ol);
+    ol.classList.toggle('one', one);
+    lis.forEach(function(li){ ol.removeChild(li); });
+    lis.forEach(function(li){
+      ol.appendChild(li);
+      if(over() && ol.children.length > 1){
+        ol.removeChild(li);
+        addPage();
+        box = mkKey(KEY_TITLE+' (ต่อ)', one); ct.appendChild(box);
+        ol = box.querySelector('ol'); ol.appendChild(li);
+      }
+    });
+  }
+
+  addPage();
+  var head = qs('#wsHead');
+  if(head.children.length) place(cloneClean(head));
+  slice(qs('#wsBody').children).forEach(function(ch){
+    if(ch.classList.contains('plist')) slice(ch.children).forEach(function(row){ place(cloneClean(row)); });
+    else if(ch.classList.contains('key')) placeKey(ch);
+    else place(cloneClean(ch));
+  });
+  var n = pages.length, credSize = 13;
+  pages.forEach(function(pg,i){ pg.querySelector('.pnum').textContent = 'หน้า '+(i+1)+' / '+n; });
+  pages.forEach(function(pg){
+    var cr = pg.querySelector('.pcred'); cr.style.fontSize = credSize+'px';
+    while(cr.scrollWidth > cr.clientWidth + 0.5 && credSize > 5){ credSize -= 0.2; cr.style.fontSize = credSize+'px'; }
+  });
+  pages.forEach(function(pg){ pg.querySelector('.pcred').style.fontSize = credSize+'px'; });
+  document.documentElement.classList.add('has-print');
+}
+var lastBuild = 0;
+function safeBuild(){
+  try{ buildPrint(); lastBuild = Date.now(); }
+  catch(e){ console.error(e); document.documentElement.classList.remove('has-print'); var r = qs('#printRoot'); if(r) r.innerHTML = ''; }
+}
+function doPrint(){
+  queue(function(){}).then(function(){
+    var go = function(){ safeBuild(); setTimeout(function(){ window.print(); }, 80); };
+    if(document.fonts && document.fonts.ready) document.fonts.ready.then(go, go); else go();
+  });
+}
+
+var toastTimer = 0;
+function toast(msg){
+  var t = qs('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 2800);
+}
+
+/* ================= Events ================= */
+function bindEvents(){
+  qs('#btnGen').addEventListener('click', function(){
+    if(!selFormulas().length || !selTypes().length){ toast('กรุณาเลือกสูตรและชนิดของ u(x) อย่างน้อยอย่างละ 1 รายการ'); return; }
+    regen();
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  });
+  qs('#btnSol').addEventListener('click', toggleAll);
+  qs('#btnPrint').addEventListener('click', doPrint);
+  qs('#btnTheme').addEventListener('click', function(){ S.theme = S.theme==='dark' ? 'light' : 'dark'; applyTheme(); syncTop(); save(); });
+  qs('#btnPanel').addEventListener('click', function(){ setPanel(!S.panelOpen); });
+  qs('#backdrop').addEventListener('click', function(){ setPanel(false); });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape' && S.panelOpen && isNarrow()) setPanel(false); });
+
+  window.addEventListener('beforeprint', function(){ if(Date.now() - lastBuild > 1500) safeBuild(); });
+  if(!('onbeforeprint' in window) && window.matchMedia){
+    var mq = window.matchMedia('print');
+    if(mq && mq.addListener) mq.addListener(function(m){ if(m.matches && Date.now() - lastBuild > 1500) safeBuild(); });
+  }
+
+  qs('#wsBody').addEventListener('click', function(e){
+    var b = e.target.closest('button[data-act]'); if(!b) return;
+    var i = parseInt(b.dataset.i,10); if(isNaN(i)) return;
+    if(b.dataset.act==='reroll') rerollOne(i); else toggleOne(i);
+  });
+
+  var sb = qs('#sidebar');
+  sb.addEventListener('click', function(e){
+    var b = e.target.closest('button'); if(!b) return;
+    if(b.dataset.all || b.dataset.none){
+      var g = b.dataset.all || b.dataset.none, val = !!b.dataset.all;
+      var before = JSON.stringify([S.family, S.trig, S.hyp, S.types]);
+      if(g==='trig' || g==='hyp'){
+        if(val) setFamily(g);
+        if(val || S.family===g) Object.keys(S[g]).forEach(function(k){ S[g][k]=val; });
+        syncGroup('trig'); syncGroup('hyp'); syncFamily();
+      } else { Object.keys(S[g]).forEach(function(k){ S[g][k]=val; }); syncGroup(g); }
+      if(JSON.stringify([S.family, S.trig, S.hyp, S.types]) !== before){ save(); regen(); }
+    } else if(b.dataset.step){
+      var inp = qs('#inCount');
+      inp.value = clamp((parseInt(inp.value,10)||S.count) + parseInt(b.dataset.step,10), 1, 40);
+      inp.dispatchEvent(new Event('change',{bubbles:true}));
+    } else if(b.dataset.load){ openExercise(b.dataset.load); }
+    else if(b.dataset.del){ deleteExercise(b.dataset.del); }
+    else if(b.id==='btnSave'){ saveExercise(); }
+    else if(b.id==='btnClose'){ setPanel(false); }
+    else if(b.id==='btnReset'){
+      if(!confirm('ต้องการคืนค่าการตั้งค่าเริ่มต้นทั้งหมดหรือไม่? (แบบฝึกหัดที่บันทึกไว้จะไม่ถูกลบ)')) return;
+      var th = S.theme; S = defaults(); S.theme = th; S.panelOpen = true;
+      applyTheme(); applyPanel(); applyScale(); syncForm(); renderHead(); rebuildTypeOpts(); regen(); fitCredits();
+      sb.scrollTop = 0;
+    }
+  });
+  qs('#inSaveName').addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); saveExercise(); } });
+  sb.addEventListener('input', function(e){
+    var t = e.target, k = t.dataset.key;
+    if(k==='course' || k==='teacher'){ S[k] = t.value; save(); renderHead(); }
+    else if(k==='lineCount'){ qs('#lineCountVal').textContent = t.value; }
+    else if(k==='mathScale'){ S.mathScale = clamp(parseInt(t.value,10)||100,70,160); qs('#msVal').textContent = S.mathScale+'%'; applyScale(); }
+  });
+  sb.addEventListener('change', function(e){
+    var t = e.target;
+    if(t.dataset.group){
+      var g = t.dataset.group;
+      if((g==='trig' || g==='hyp') && t.checked) setFamily(g);
+      S[g][t.dataset.id] = t.checked;
+      syncGroup('trig'); syncGroup('hyp'); syncGroup('types'); syncFamily();
+      save(); regen(); return;
+    }
+    var k = t.dataset.key; if(!k) return;
+    var v;
+    if(t.type==='checkbox') v = t.checked;
+    else if(t.type==='radio'){ if(!t.checked) return; v = (k==='cols') ? parseInt(t.value,10) : t.value; }
+    else if(t.type==='number' || t.type==='range'){
+      v = parseInt(t.value,10); if(isNaN(v)) v = DEF[k];
+      v = clamp(v, parseInt(t.min,10), parseInt(t.max,10)); t.value = v;
+    } else v = t.value;
+    S[k] = v; save(); syncLabels();
+    if(k==='count') adjustCount();
+    else if(k==='coefOuter') regen();
+    else if(k==='course' || k==='teacher') renderHead();
+    else if(k==='inv'){ rebuildTypeOpts(); renderBody(); }
+    else if(k==='mathScale'){ applyScale(); requestAnimationFrame(fitKey); }
+    else if(k==='showTitle' || k==='showCourse' || k==='showStudent'){ renderHead(); fitCredits(); }
+    else renderBody();
+  });
+
+  var rq = 0;
+  var onLayout = function(){ cancelAnimationFrame(rq); rq = requestAnimationFrame(function(){ applyPanel(); fitCredits(); fitKey(); }); };
+  window.addEventListener('resize', onLayout);
+  window.addEventListener('orientationchange', function(){ setTimeout(function(){ setHH(); onLayout(); }, 120); });
+  if(window.visualViewport) window.visualViewport.addEventListener('resize', onLayout);
+  var tb = qs('#topbar'), sh = qs('#sheet');
+  var setHH = function(){ document.documentElement.style.setProperty('--hh', tb.offsetHeight+'px'); };
+  if('ResizeObserver' in window){
+    new ResizeObserver(setHH).observe(tb);
+    if(sh) new ResizeObserver(function(){ cancelAnimationFrame(rq); rq = requestAnimationFrame(function(){ fitCredits(); fitKey(); }); }).observe(sh);
+  } else window.addEventListener('resize', setHH);
+  setHH();
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ setHH(); fitCredits(); fitKey(); });
+}
+
+function onMJ(){
+  if(mjReady) return;
+  mjReady = true;
+  qs('#mjWarn').hidden = true;
+  queue(function(){ return typeset([qs('#sidebar'), qs('#wsBody')]).then(function(){ fitCredits(); fitKey(); }); });
+}
+
+/* ================= Init ================= */
+function init(){
+  load();
+  if(isNarrow()) S.panelOpen = false;
+  qs('#optTrig').innerHTML = formulaOptsHTML('trig', TRIG);
+  qs('#optHyp').innerHTML  = formulaOptsHTML('hyp', HYP);
+  qs('#optTypes').innerHTML = R(typeOptsHTML());
+  applyTheme(); applyPanel(); applyScale(); syncForm(); renderSaved();
+  if(!P.length){ generateAll(); save(); }
+  openSol = P.map(function(){ return false; }); showAll = false;
+  syncTop(); renderHead(); renderBody(); bindEvents(); fitCredits();
+  document.addEventListener('mj-ready', onMJ);
+  if(window.__mjOK) onMJ();
+  if(window.__mjFail) qs('#mjWarn').hidden = false;
+  setTimeout(function(){ if(!mjReady) qs('#mjWarn').hidden = false; }, 15000);
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+</body>
+</html>

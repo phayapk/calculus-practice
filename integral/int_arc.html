@@ -1,0 +1,2568 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<!-- ===== Calculus Practice v4: ปุ่มบ้าน + หน้ารอโหลด + กันสูตรค้าง (ใช้ได้ทุกไฟล์) ===== -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<style>
+/* ---- หน้ารอโหลด ---- */
+html.cp-wait body{opacity:0 !important}
+html.cp-wait::before{content:"";position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483646;background:#0b1020}
+html.cp-wait::after{content:"";position:fixed;z-index:2147483647;top:50%;left:50%;width:46px;height:46px;margin:-23px 0 0 -23px;
+  border-radius:50%;border:4px solid rgba(255,255,255,.14);border-top-color:#a855f7;border-right-color:#22d3ee;animation:cp-spin .8s linear infinite}
+html.cp-wait[data-cp-theme="light"]::before{background:#f4f6fb}
+html.cp-wait[data-cp-theme="light"]::after{border-color:rgba(15,23,42,.1);border-top-color:#6366f1;border-right-color:#f472b6}
+html.cp-show body{animation:cp-fade .3s ease-out}
+@keyframes cp-spin{to{transform:rotate(360deg)}}
+@keyframes cp-fade{from{opacity:0}to{opacity:1}}
+
+/* ---- ปุ่มบ้าน: จอกว้างอยู่หน้าหัวเรื่อง ---- */
+:where(.cp-hdr){position:relative}
+.cp-home{
+  display:inline-flex !important;align-items:center;justify-content:center;vertical-align:middle;flex:0 0 auto;
+  width:46px;height:46px;margin:0 12px 0 0;padding:0;border-radius:50%;box-sizing:border-box;
+  color:inherit;text-decoration:none;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  background:rgba(127,127,127,.16);background:color-mix(in srgb,currentColor 14%,transparent);
+  border:1.5px solid rgba(127,127,127,.4);border-color:color-mix(in srgb,currentColor 38%,transparent);
+  transition:transform .3s cubic-bezier(.2,.8,.2,1),border-color .3s,box-shadow .3s;
+}
+.cp-home svg{width:26px !important;height:26px !important;display:block;flex-shrink:0}
+@media (hover:hover) and (pointer:fine){
+  .cp-home:hover{transform:translateY(-2px) scale(1.06);border-color:currentColor;box-shadow:0 8px 20px -6px rgba(0,0,0,.45)}
+}
+.cp-home:active{transform:scale(.92)}
+.cp-home:focus-visible{outline:3px solid #22d3ee;outline-offset:3px}
+
+/* ---- จอแคบ (ปุ่มเครื่องมือลงไปแถวล่าง): ปุ่มบ้านชิดซ้าย หัวเรื่องอยู่กลาง ---- */
+html.cp-stack .cp-home{position:absolute !important;right:auto !important;left:max(10px,env(safe-area-inset-left)) !important;
+  margin:0 !important;width:36px;height:36px;z-index:5}
+html.cp-stack .cp-home svg{width:21px !important;height:21px !important}
+html.cp-stack .cp-title{padding-left:46px !important;padding-right:46px !important;box-sizing:border-box}
+@media (max-width:360px){
+  html.cp-stack .cp-home{width:32px;height:32px;left:6px !important}
+  html.cp-stack .cp-home svg{width:18px !important;height:18px !important}
+  html.cp-stack .cp-title{padding-left:40px !important;padding-right:40px !important}
+}
+
+/* ---- ไฟล์ที่ใช้ #hdr / #htitle (int_arc): ขยายแถบหัวเรื่องไม่ให้ปุ่มถูกตัด ---- */
+#hdr #htitle{max-height:none !important;margin-top:0 !important;margin-bottom:0 !important}
+html:not(.cp-stack) #hdr #htitle{min-height:52px}
+html:not(.cp-stack) #hdr{padding-top:max(6px,env(safe-area-inset-top)) !important;padding-bottom:6px !important}
+
+@media print{
+  .cp-home{display:none !important}
+  html.cp-stack .cp-title{padding-left:0 !important;padding-right:0 !important}
+  html.cp-wait body{opacity:1 !important}
+  html.cp-wait::before,html.cp-wait::after{display:none}
+}
+</style>
+<script>
+(function(){
+  var d = document, root = d.documentElement;
+
+  /* ---------- 0) โหลด MathJax สำรอง ถ้าลิงก์ในไฟล์เสียหรือโหลดไม่ได้ ---------- */
+  var MJ_URL = "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js", injected = false;
+  function mjReady(){ return !!(window.MathJax && MathJax.version); }
+  function loadMJ(){
+    if (injected || mjReady()) return; injected = true;
+    var s = d.createElement("script"); s.src = MJ_URL; s.async = true; s.id = "cp-mathjax";
+    (d.head || root).appendChild(s);
+  }
+  window.addEventListener("error", function(e){
+    var el = e.target;
+    if (el && el.tagName === "SCRIPT" && /mathjax/i.test(el.src || "")) loadMJ();
+  }, true);
+  setTimeout(function(){
+    if (mjReady()) return;
+    var ss = d.getElementsByTagName("script"), ok = false;
+    for (var i = 0; i < ss.length; i++) if (/mathjax.*\/es5\/tex-/i.test(ss[i].src || "")) ok = true;
+    if (!ok) loadMJ();
+  }, 1500);
+
+  /* ---------- 1) หน้ารอโหลด + แปลงสูตรที่ค้าง ---------- */
+  var th = null;
+  try { th = localStorage.getItem("theme"); } catch(e){}
+  if (!th) th = (window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches) ? "light" : "dark";
+  root.setAttribute("data-cp-theme", th);
+  root.classList.add("cp-wait");
+
+  var MAX_WAIT = 2500;   /* รอนานสุด 2.5 วินาที */
+  var t0 = Date.now(), shown = false, rescued = 0;
+  var mj = d.getElementsByTagName("mjx-container"), last = -1, same = 0;
+
+  function hasRaw(){
+    var b = d.body; if (!b) return false;
+    var s = b.innerText || "";
+    return s.indexOf("\\(") > -1 || s.indexOf("\\[") > -1;
+  }
+  function rescue(){   /* มีสูตรค้างเป็นโค้ด ให้ MathJax แปลงให้ */
+    if (rescued >= 3 || !window.MathJax || !MathJax.typesetPromise || !hasRaw()) return false;
+    rescued++;
+    MathJax.typesetPromise([d.body]).catch(function(){});
+    return true;
+  }
+  function show(){
+    if (shown) return; shown = true;
+    root.classList.remove("cp-wait"); root.classList.add("cp-show");
+    if (window.__cpLayout) window.__cpLayout();
+  }
+  (function tick(){
+    if (shown) return;
+    if (mjReady()){
+      var n = mj.length;
+      if (n === last){
+        if (++same >= (n ? 3 : 6)){
+          if (rescue()) same = 0; else return show();
+        }
+      } else { last = n; same = 0; }
+    }
+    if (Date.now() - t0 > MAX_WAIT){ show(); return; }
+    setTimeout(tick, 60);
+  })();
+  /* หลังเปิดหน้าแล้ว ถ้า MathJax มาช้า (เช่นโหลดสำรอง) ตามแปลงสูตรที่ค้างให้อีก 10 วินาที */
+  (function late(k){
+    if (k > 20) return;
+    setTimeout(function(){
+      if (shown && mjReady() && mj.length === last){ rescue(); }
+      last = mj.length;
+      late(k + 1);
+    }, 500);
+  })(0);
+  window.addEventListener("pageshow", function(e){ if (e.persisted) show(); });
+
+  /* ---------- 2) ปุ่มบ้าน ---------- */
+  var HOME = "../index.html", hdr, t, a, queued = false;
+
+  function build(){
+    var el = d.createElement("a");
+    el.className = "cp-home"; el.href = HOME;
+    el.setAttribute("aria-label", "กลับหน้าหลัก"); el.title = "กลับหน้าหลัก";
+    el.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.2 12 3l9 7.2V20a1 1 0 0 1-1 1h-5v-6.5H9V21H4a1 1 0 0 1-1-1z"/></svg>';
+    return el;
+  }
+  function cleanOld(){
+    var w = d.querySelectorAll(".rh-titlewrap");
+    for (var i = 0; i < w.length; i++){
+      var p = w[i].parentNode;
+      while (w[i].firstChild) p.insertBefore(w[i].firstChild, w[i]);
+      p.removeChild(w[i]);
+    }
+    var o = d.querySelectorAll("a.rh-home");
+    for (var j = 0; j < o.length; j++) o[j].parentNode.removeChild(o[j]);
+  }
+  function findTitle(){
+    return hdr.querySelector("h1") || hdr.querySelector("#htitle,.htitle,.app-title,.apptitle,.bd,.brand");
+  }
+  function firstTool(){
+    var bs = hdr.querySelectorAll("button");
+    for (var i = 0; i < bs.length; i++){
+      if (t && t.contains(bs[i])) continue;
+      if (bs[i].getBoundingClientRect().height > 0) return bs[i];
+    }
+    return null;
+  }
+  function layout(){
+    queued = false;
+    if (!t || !a.parentNode) return;
+    root.classList.remove("cp-stack");
+    a.style.top = "";
+    var b = firstTool(), stack;
+    if (b) stack = b.getBoundingClientRect().top >= t.getBoundingClientRect().bottom - 4;
+    else stack = window.innerWidth <= 820;
+    if (!stack) return;
+    root.classList.add("cp-stack");
+    var op = a.offsetParent || hdr, r0 = op.getBoundingClientRect(), r1 = t.getBoundingClientRect();
+    a.style.top = (r1.top - r0.top - op.clientTop + (r1.height - a.offsetHeight) / 2) + "px";
+  }
+  function schedule(){ if (queued) return; queued = true; requestAnimationFrame(layout); }
+  window.__cpLayout = schedule;
+
+  function ensure(){
+    var nt = findTitle(); if (!nt) return;
+    t = nt;
+    if (a.parentNode !== t) t.insertBefore(a, t.firstChild);
+    if (!t.classList.contains("cp-title")) t.classList.add("cp-title");
+    var c = getComputedStyle(t).color;
+    a.style.color = (c === "transparent" || /,\s*0\)$/.test(c)) ? "#fff" : "";
+    schedule();
+  }
+  function init(){
+    cleanOld();
+    hdr = d.querySelector("header"); if (!hdr) return;
+    hdr.classList.add("cp-hdr");
+    a = build();
+    ensure();
+    if (window.MutationObserver) new MutationObserver(ensure).observe(hdr, { childList:true, subtree:true });
+    window.addEventListener("resize", schedule);
+    window.addEventListener("orientationchange", schedule);
+    if (window.ResizeObserver) new ResizeObserver(schedule).observe(hdr);
+    if (d.fonts && d.fonts.ready) d.fonts.ready.then(schedule);
+  }
+  if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", init); else init();
+})();
+</script>
+<!-- ===== จบ Calculus Practice ===== -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>การหาปริพันธ์ — เครื่องสร้างใบงานแบบฝึกหัด</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style id="core-css">
+:root{
+ --bg:#eef4f6;--sf:#fff;--ink:#07201c;--mut:#51707a;--ln:#dde8ec;
+ --g1:#064e3b;--g2:#0f766e;--g3:#1d4ed8;--g4:#4f46e5;
+ --paper:#fff;--pln:#c3d2d8;--pbx:#f1f8f9;--qbg:#fcfeff;--bink:#fff;
+ --lg:#e11d48;
+ --poly:#1d4ed8;--exp:#047857;--log:#b45309;--trig:#be185d;--inv:#6d28d9;--hyp:#0e7490;--lin:#4d7c0f;
+}
+html[data-theme="dark"]{
+ --bg:#04100f;--sf:#0b1a1c;--ink:#e6f5f3;--mut:#8da8b0;--ln:#18323a;
+ --g1:#022c22;--g2:#134e4a;--g3:#172554;--g4:#1e1b4b;
+ --paper:#09171a;--pln:#2d4a52;--pbx:#0f2429;--qbg:#0c1d21;--bink:#04100f;
+ --lg:#fda4af;
+ --poly:#93c5fd;--exp:#6ee7b7;--log:#fbbf24;--trig:#f9a8d4;--inv:#c4b5fd;--hyp:#67e8f9;--lin:#bef264;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font-size:16px;line-height:1.65;
+ font-family:"Anuphan","Noto Sans Thai","Leelawadee UI","Sukhumvit Set","Thonburi",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+ padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.crline{display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:center;gap:16px;
+ white-space:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.crline::-webkit-scrollbar{display:none}
+.crline>span{flex:0 0 auto}
+
+/* ---------- หัวเรื่อง ---------- */
+#hdr{color:#fff;padding:max(4px,env(safe-area-inset-top)) 16px 4px;
+ background:linear-gradient(118deg,var(--g1) 0%,var(--g2) 36%,var(--g3) 76%,var(--g4) 100%);
+ border-bottom:1px solid rgba(255,255,255,.32);
+ box-shadow:0 4px 22px rgba(6,78,59,.35)}
+/* มือถือแนวนอน: ให้แถบไล่สีเต็มถึงขอบจอใต้รอยบาก ส่วนเนื้อหายังอยู่ตำแหน่งเดิม */
+#hdr{margin-left:calc(-1 * env(safe-area-inset-left));margin-right:calc(-1 * env(safe-area-inset-right));
+ padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right))}
+#hrow{max-width:100%;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px 14px;flex-wrap:nowrap}
+#htitle{flex:1 1 auto;min-width:0;max-height:40px;margin:-3px 0;display:flex;flex-wrap:nowrap;align-items:center;gap:4px 14px;
+ font-size:13.5px;line-height:1;overflow:visible}
+#htitle .tt{font-size:16px;font-weight:700;letter-spacing:.2px;white-space:nowrap;line-height:1}
+#htitle .mj{color:#fff;line-height:1}
+#htitle .trio{gap:2px 16px;flex-wrap:nowrap}
+#htitle .ti{gap:5px}
+#htitle mjx-container{font-size:94%!important;margin:0!important;vertical-align:middle}
+#htitle .mj .ig{font-size:1.65em;vertical-align:-.25em}
+.trio{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 22px}
+.ti{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.ti b{font-weight:700}
+#tools{flex:0 0 auto;display:grid;grid-template-columns:repeat(5,108px);gap:7px;margin-left:auto;align-items:center}
+#tools button{font-family:inherit;font-size:13.5px;font-weight:700;width:100%;height:34px;min-height:34px;padding:0 8px;
+ display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;
+ border-radius:999px;cursor:pointer;color:#fff;border:1.5px solid rgba(255,255,255,.4);
+ transition:transform .15s,filter .15s,box-shadow .15s;text-shadow:0 1px 2px rgba(0,0,0,.2);
+ box-shadow:0 3px 10px rgba(2,6,23,.28)}
+#tools button:hover{transform:translateY(-1px);filter:brightness(1.08) saturate(1.12)}
+#tools button:active{transform:translateY(0)}
+#tools button.on{box-shadow:0 0 0 2.5px rgba(255,255,255,.9),0 3px 10px rgba(2,6,23,.28)}
+#tools #tGen{background:linear-gradient(135deg,#ff2e63 0%,#ff7a18 55%,#ffd200 100%);
+ border-color:rgba(255,255,255,.75);animation:pulse 2.2s ease-in-out infinite}
+#tools #tSol{background:linear-gradient(135deg,#00c6ff,#0072ff)}
+#tools #tSol.on{background:linear-gradient(135deg,#0072ff,#5b21b6)}
+#tools #tPrint{background:linear-gradient(135deg,#00b09b,#7ac142)}
+#tools #tTheme{background:linear-gradient(135deg,#475569,#0f172a)}
+html[data-theme="dark"] #tools #tTheme{background:linear-gradient(135deg,#fde68a,#f59e0b);color:#3b2300;text-shadow:none}
+#tools #tPanel{background:linear-gradient(135deg,#b06ab3,#e94e9a)}
+@keyframes pulse{0%,100%{box-shadow:0 3px 12px rgba(255,60,60,.55),0 0 0 0 rgba(255,210,0,.65)}
+ 60%{box-shadow:0 4px 16px rgba(255,60,60,.7),0 0 0 7px rgba(255,210,0,0)}}
+@media (prefers-reduced-motion:reduce){#tools #tGen{animation:none}}
+/* หน้าจอแคบ: ตรึงแถบหัวเรื่องและแถบหัวการตั้งค่า 100% + เพิ่มขนาดสูตรที่หัวเรื่อง + ขยับขอบบนลงมาใกล้ตัวอักษร + ลบปุ่มสุ่มโจทย์ท้ายตั้งค่า */
+@media screen and (max-width:1000px){
+ body{padding-top:var(--hdr-h,82px)}
+ #hdr{position:fixed;top:0;left:0;right:0;z-index:100;margin:0!important;
+  padding:max(4px,env(safe-area-inset-top)) 10px 5px;
+  padding-left:calc(10px + env(safe-area-inset-left));padding-right:calc(10px + env(safe-area-inset-right))}
+ #hrow{flex-direction:column;align-items:stretch;gap:4px}
+ #htitle{width:100%;height:24px;max-height:24px;margin:0;padding:0;justify-content:center;font-size:12px;gap:2px 8px;overflow:visible}
+ #htitle .tt{font-size:13px}
+ #htitle .trio{gap:2px 8px;flex-wrap:nowrap}
+ #htitle .ti{gap:2px}
+ #htitle mjx-container{font-size:98%!important;line-height:0!important}
+ #htitle mjx-container>svg{margin:-4px 0!important}
+ #tools{width:100%;margin-left:0;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+ #tools button{font-size:clamp(11px,2.8vw,13.5px);height:34px;min-height:34px;min-width:0;padding:0 4px}
+ /* เปิดหน้าต่างตั้งค่าบนจอแคบ ไม่ให้หน้าต่างแบบฝึกหัดมาต่อท้าย */
+ #app:not(.nopanel) #main{display:none!important}
+ /* ตรึงแถบหัวการตั้งค่า (#phd) ไว้ใต้แถบหัวเรื่องเสมอ และลดความสูงแถบหัวการตั้งค่า */
+ #panel{position:relative;padding-top:40px}
+ #phd{position:fixed;top:var(--hdr-h,82px);left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));z-index:95;
+  padding:5px 12px!important;min-height:36px!important;border-radius:17px 17px 0 0;box-shadow:0 3px 10px rgba(7,32,28,.18)}
+ #phd b{font-size:14.5px!important;line-height:1.2}
+ #pClose{font-size:12.5px!important;height:26px!important;min-height:26px!important;min-width:0!important;padding:2px 12px!important}
+}
+@media screen and (max-width:480px){
+ #phd{left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right))}
+ #htitle{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+ #htitle::-webkit-scrollbar{display:none}
+}
+/* จอสัมผัส: ไม่ให้ปุ่มค้างลอยหลังแตะ (คอมพิวเตอร์ที่ใช้เมาส์ยังเหมือนเดิม) */
+@media (hover:none){
+ #tools button:hover{transform:none;filter:none}
+}
+
+/* ---------- เลย์เอาต์ ---------- */
+#app{display:grid;grid-template-columns:350px minmax(0,1fr);gap:18px;padding:18px;
+ width:100%;max-width:none;margin:0 auto;align-items:start}
+#app.nopanel{grid-template-columns:minmax(0,1fr)}
+#app.nopanel #panel{display:none}
+#app.nopanel .sheet{max-width:none}
+@media screen and (max-width:1000px){#app{grid-template-columns:minmax(0,1fr);padding:12px;gap:12px}}
+@media screen and (max-width:480px){#app{padding:8px}}
+/* เลื่อนไปที่ใบงานแล้วเว้นขอบบนเล็กน้อย และไม่ให้ชนแถบสถานะเมื่อเปิดแบบแอป (Add to Home Screen) */
+#main{width:100%;min-width:0;scroll-margin-top:calc(8px + env(safe-area-inset-top))}
+/* เผื่อแถบ Home ของ iPhone/iPad และแถบนำทางของ Android (เครื่องที่ไม่มีแถบนี้จะเหมือนเดิม) */
+#app{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+@media screen and (max-width:1000px){#app{padding-bottom:calc(12px + env(safe-area-inset-bottom))}}
+@media screen and (max-width:480px){#app{padding-bottom:calc(8px + env(safe-area-inset-bottom))}}
+/* ---------- แผงการตั้งค่า ---------- */
+#panel{background:var(--sf);border:1px solid var(--ln);border-radius:18px;overflow:hidden;
+ box-shadow:0 3px 22px rgba(7,32,28,.1)}
+/* จอกว้าง (>1000px): แยกสกอร์เมาส์ของ #panel กับ #main อิสระโดยไม่มีแถบสไลด์บาร์ และตรึงหัวแถบการตั้งค่า (#phd) */
+@media screen and (min-width:1001px){
+ html,body{height:100vh;height:100dvh;overflow:hidden}
+ body{display:flex;flex-direction:column}
+ #hdr{flex:0 0 auto;position:relative;z-index:10}
+ #app{flex:1 1 auto;min-height:0;height:100%;overflow:hidden;padding:0 0 0 18px;gap:0;align-items:start}
+ #app.nopanel{padding-left:18px}
+ #panel{margin:18px 0;max-height:calc(100% - 36px);overflow-y:auto;overflow-x:hidden;
+  scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior:contain}
+ #panel::-webkit-scrollbar{width:0;height:0;display:none}
+ #phd{position:-webkit-sticky;position:sticky;top:0;z-index:30;border-radius:17px 17px 0 0;
+  box-shadow:0 2px 8px rgba(0,0,0,.15)}
+ #main{height:100%;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;padding:18px 18px calc(18px + env(safe-area-inset-bottom)) 18px}
+ #app.nopanel #main{padding-left:0}
+}
+/* ลดความสูงของแถบหัวการตั้งค่า (#phd) และลดขนาดปุ่มปิด (#pClose) ในทุกหน้าจอ */
+#phd{display:flex;align-items:center;gap:10px;padding:5px 12px;min-height:34px;color:#fff;
+ background:linear-gradient(110deg,#be123c 0%,#f43f5e 50%,#fb923c 100%)}
+#phd b{flex:1;font-size:14.5px;font-weight:700;letter-spacing:.3px;line-height:1.2}
+#pClose{font-family:inherit;font-size:12px;font-weight:700;height:25px;min-height:25px;min-width:0;padding:2px 11px;
+ border-radius:999px;cursor:pointer;color:#be123c;border:none;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+#pClose:hover{filter:brightness(.95)}
+/* สไตล์สำหรับตัวเลือกขนาดตัวอักษรคณิตศาสตร์, บันทึกแบบฝึกหัด และปุ่มคืนค่าเริ่มต้น */
+.mscale-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 12px;margin-top:8px;
+ border:1px solid var(--ln);border-radius:11px;background:var(--bg);font-size:14px;min-height:44px}
+.mscale-bar{display:inline-flex;align-items:center;gap:6px}
+.mscale-btn{font-family:inherit;font-size:16px;font-weight:700;width:32px;height:30px;min-height:30px;
+ border-radius:8px;border:1.5px solid var(--ln);background:var(--sf);color:var(--ink);cursor:pointer;
+ display:inline-flex;align-items:center;justify-content:center;padding:0}
+.mscale-btn:hover{border-color:#f43f5e}
+.mscale-val{min-width:46px;text-align:center;font-weight:700;font-size:13.5px;color:var(--lg)}
+.save-box{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.save-row{display:flex;gap:6px;align-items:center}
+.save-row input[type=text]{flex:1;min-width:0}
+.sbtn{font-family:inherit;font-size:13.5px;font-weight:700;min-height:40px;padding:5px 12px;
+ border-radius:10px;cursor:pointer;border:none;color:#fff;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.15)}
+.sbtn:hover{filter:brightness(1.08)}
+.sbtn-save{background:linear-gradient(135deg,#10b981,#059669)}
+.sbtn-load{background:linear-gradient(135deg,#3b82f6,#2563eb);font-size:12.5px;min-height:30px;padding:4px 10px;border-radius:8px}
+.sbtn-del{background:linear-gradient(135deg,#fb7185,#e11d48);font-size:12.5px;min-height:30px;padding:4px 9px;border-radius:8px}
+.save-list{display:flex;flex-direction:column;gap:6px;max-height:210px;overflow-y:auto;padding-right:2px}
+.save-item{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 9px;
+ border:1px solid var(--ln);border-radius:10px;background:var(--bg);font-size:13px}
+.save-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--ink)}
+.save-acts{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto}
+.save-empty{font-size:12.5px;color:var(--mut);text-align:center;padding:8px 6px;border:1px dashed var(--ln);border-radius:10px}
+.save-msg{font-size:12.5px;color:#059669;min-height:18px;font-weight:600}
+html[data-theme="dark"] .save-msg{color:#34d399}
+#pResetWrap{padding:6px 15px 15px;border-top:1px solid var(--ln)}
+#pReset{width:100%;font-family:inherit;font-size:14.5px;font-weight:700;min-height:42px;padding:8px 14px;
+ border:none;border-radius:999px;cursor:pointer;color:#fff;
+ background:linear-gradient(135deg,#64748b,#334155);box-shadow:0 3px 10px rgba(15,23,42,.25)}
+#pReset:hover{background:linear-gradient(135deg,#e11d48,#be123c)}
+fieldset{border:0;border-top:1px solid var(--ln);margin:0;padding:12px 15px 15px;min-width:0}
+fieldset:first-of-type{border-top:0}
+legend{font-weight:700;font-size:15px;padding:0 6px;color:var(--lg)}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.modes button{font-family:inherit;font-size:14px;font-weight:700;min-height:50px;padding:7px 10px;
+ border-radius:13px;cursor:pointer;border:1.8px solid var(--ln);background:var(--bg);color:var(--mut);transition:.15s}
+.modes button:hover{border-color:#14b8a6}
+.modes button.on{background:linear-gradient(135deg,#14b8a6,#6366f1);color:#fff;border-color:transparent;
+ box-shadow:0 4px 14px rgba(20,184,166,.45)}
+.selbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px}
+.selbar button{font-family:inherit;font-size:13.5px;font-weight:700;min-height:40px;padding:5px 8px;
+ border-radius:10px;cursor:pointer;border:none;color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.15)}
+#selAll{background:linear-gradient(135deg,#10b981,#059669)}
+#selNone{background:linear-gradient(135deg,#fb7185,#e11d48)}
+.selbar button:hover{filter:brightness(1.08)}
+label.f{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px;font-weight:600}
+input[type=text],input[type=number],select{width:100%;padding:9px 11px;font-family:inherit;
+ font-size:16px;border:1px solid var(--ln);border-radius:11px;background:var(--bg);color:var(--ink);min-height:44px}
+input:focus,select:focus,.msel-btn:focus{outline:2px solid rgba(244,63,94,.35);border-color:#f43f5e}
+.msel{position:relative;width:100%}
+.msel-btn{width:100%;padding:8px 32px 8px 11px;font-family:inherit;font-size:15px;border:1px solid var(--ln);
+ border-radius:11px;background:var(--bg);color:var(--ink);min-height:44px;text-align:left;cursor:pointer;
+ display:flex;align-items:center;position:relative}
+.msel-btn::after{content:"";position:absolute;right:12px;top:50%;width:7px;height:7px;
+ border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:translateY(-65%) rotate(45deg);pointer-events:none}
+.msel-list{display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;
+ background:var(--sf);border:1.5px solid var(--ln);border-radius:11px;box-shadow:0 8px 24px rgba(0,0,0,.18);overflow:hidden}
+.msel.open .msel-list{display:block}
+.msel-opt{padding:9px 12px;min-height:42px;display:flex;align-items:center;cursor:pointer;font-size:15px;color:var(--ink);background:var(--sf)}
+.msel-opt:hover{background:var(--pbx)}
+.msel-opt.on{background:var(--pbx);font-weight:700;color:var(--g2)}
+.row{display:flex;gap:9px}.row>div{flex:1;min-width:0}
+@media screen and (max-width:420px){.row.st{flex-wrap:wrap}.row.st>div{flex:1 1 100%}}
+body{-webkit-font-smoothing:subpixel-antialiased;-moz-osx-font-smoothing:auto}
+.ck{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;margin-top:7px;cursor:pointer;
+ border:1px solid var(--ln);border-radius:11px;background:var(--bg);font-size:14.5px;min-height:44px;user-select:none;-webkit-user-select:none}
+.ck:hover{border-color:#f43f5e}
+.ck input[type=checkbox]{-webkit-appearance:none;appearance:none;order:2;margin:0 0 0 auto;
+ width:42px;height:24px;flex:0 0 42px;border-radius:999px;background:#cbd5e1;border:1.5px solid rgba(15,23,42,.14);
+ position:relative;cursor:pointer;transition:background .18s ease,border-color .18s ease}
+html[data-theme="dark"] .ck input[type=checkbox]{background:#1e293b;border-color:#475569}
+.ck input[type=checkbox]::after{content:"";position:absolute;top:2px;left:2px;width:17px;height:17px;
+ border-radius:50%;background:#94a3b8;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .18s ease,background .18s ease}
+html[data-theme="dark"] .ck input[type=checkbox]:not(:checked)::after{background:#64748b}
+.ck input[type=checkbox]:checked,
+html[data-theme="dark"] .ck input[type=checkbox]:checked{background:linear-gradient(135deg,#10b981,#059669)!important;border-color:#34d399!important;box-shadow:0 0 10px rgba(16,185,129,.45)}
+.ck input[type=checkbox]:checked::after,
+html[data-theme="dark"] .ck input[type=checkbox]:checked::after{transform:translateX(18px);background:#fff}
+.ck .fl{order:1;display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;flex:1}
+#iAnsRow{margin-top:10px;border-color:#f97316}
+#k1Row{margin-top:10px;border-color:#14b8a6}
+.dot{order:0;width:12px;height:12px;border-radius:50%;flex:none;background:var(--c);box-shadow:0 0 0 3px var(--sf),0 0 0 4px var(--c)}
+button{-webkit-user-select:none;user-select:none}
+#err{display:none;margin-bottom:12px;padding:13px 16px;border-radius:13px;
+ background:#fff1f2;color:#be123c;border-left:5px solid #e11d48;font-size:14.5px}
+/* ป้องกันการล้นแนวนอนบนทุกขนาดหน้าจอ */
+html,body{overflow-anchor:none;max-width:100%;overflow-x:hidden}
+/* จอสัมผัส (Touch): บังคับปุ่มและจุดแตะสัมผัสทุกจุดให้มีขนาดอย่างน้อย 44x44px */
+@media (pointer:coarse){
+ #tools button,#pClose,.modes button,.selbar button,.mscale-btn,.sbtn,.sbtn-load,.sbtn-del,#pReset,.msel-btn,.msel-opt,input[type=text],input[type=number],select,.ck{min-height:44px;min-width:44px}
+ #hdr #tools button{height:44px}
+ #phd #pClose{height:44px;padding:4px 14px!important}
+}
+/* ป้องกันปุ่มค้างสถานะ Hover บนหน้าจอสัมผัส */
+@media (hover:none){
+ #pClose:hover,.selbar button:hover,.sbtn:hover{filter:none}
+ .modes button:hover,.ck:hover,.mscale-btn:hover{border-color:var(--ln)}
+ #pReset:hover{background:linear-gradient(135deg,#64748b,#334155)}
+ .msel-opt:hover{background:var(--sf)}
+ .msel-opt.on:hover{background:var(--pbx)}
+}
+</style>
+
+<style id="sheet-css">
+.sheet{background:var(--paper);color:var(--ink);width:100%;max-width:none;margin:0 auto;padding:15mm 14mm;
+ border-radius:16px;box-shadow:0 6px 30px rgba(7,32,28,.16);font-size:16px;line-height:1.7}
+/* ปรับเพิ่ม/ลดขนาดของตัวอักษรคณิตศาสตร์ในใบงานและเฉลยตามตัวเลือก --mscale */
+.sheet ol.qs .mj{font-size:calc(100% * var(--mscale,1))}
+.sheet ol.qs>li>.mjd{font-size:calc(.97em * var(--mscale,1))}
+.sheet ol.qs .sol .mjd{font-size:calc(1.04em * var(--mscale,1))}
+@media screen and (max-width:780px){.sheet{padding:16px 13px;border-radius:12px}}
+.sh-head{padding-bottom:4px}
+.sh-ttl{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 16px;
+ text-align:center;font-size:19px;font-weight:700;margin:0 0 8px;padding-bottom:8px;border-bottom:2.5px solid currentColor}
+.sh-ttl .trio{font-weight:400;font-size:15.5px;justify-content:center}
+.sh-sub{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--mut)}
+.sh-stu{display:flex;gap:14px;flex-wrap:wrap;font-size:14.5px;margin-top:10px}
+.sh-stu .fd{display:flex;align-items:baseline;gap:7px;min-width:0;white-space:nowrap}
+.sh-stu .fd i{font-style:normal;flex:1;min-width:38px;border-bottom:1px dotted var(--pln);height:1.1em}
+.sh-ins{margin:13px 0;padding:9px 14px;font-size:15px;border-radius:0 11px 11px 0;
+ background:var(--pbx);border-left:4px solid var(--g2)}
+.sh-ref{border:1.5px solid var(--g2);border-radius:13px;padding:9px 15px 11px;margin:13px 0;background:var(--pbx)}
+.sh-ref .rh{display:flex;justify-content:flex-start}
+.sh-ref.fold .rb{display:none}
+.sh-ref .rf{display:flex;align-items:center;gap:10px;margin:9px 0;font-size:14.5px;flex-wrap:nowrap}
+.sh-ref .rf>b{flex:0 0 auto}
+.mini{font-family:inherit;font-size:13px;font-weight:700;min-height:36px;padding:5px 20px;
+ border-radius:999px;cursor:pointer;border:none;color:#fff;
+ background:linear-gradient(135deg,#8b5cf6,#ec4899);box-shadow:0 3px 10px rgba(139,92,246,.45)}
+.mini:hover{filter:brightness(1.1)}
+/* หน้าจอแคบ: ปรับหัวใบงาน ข้อมูลนักศึกษา และกล่องสูตรให้สวยงามพอดีหน้าจอ */
+@media screen and (max-width:780px){
+ /* ข้อ 2: 3 สูตรที่หัวแบบฝึกหัด ลดขนาดลงให้อยู่บรรทัดเดียวกัน */
+ .sh-ttl{flex-direction:column;gap:4px;font-size:17px}
+ .sh-ttl .trio{width:100%;flex-wrap:nowrap;justify-content:center;gap:2px 10px;font-size:clamp(10.5px,3.1vw,13.5px)}
+ .sh-ttl .ti{gap:3px}
+ .sh-ttl mjx-container{font-size:88%!important}
+ /* ข้อ 3: ข้อมูลนักศึกษาเรียงใหม่เป็นระเบียบ ไม่ตกบรรทัดคำว่า ที่ / ปีที่ */
+ .sh-sub{flex-direction:column;gap:2px;font-size:13.5px}
+ .sh-stu{gap:8px 12px;margin-top:8px;font-size:13.5px}
+ .sh-stu:first-of-type .fd:nth-child(1){flex:1 1 100%!important}
+ .sh-stu:first-of-type .fd:nth-child(2),.sh-stu:first-of-type .fd:nth-child(3){flex:1 1 45%!important}
+ .sh-stu:last-of-type .fd:nth-child(1),.sh-stu:last-of-type .fd:nth-child(2){flex:1 1 45%!important}
+ .sh-stu:last-of-type .fd:nth-child(3){flex:1 1 100%!important}
+ /* ข้อ 4: กล่องสูตร ลดขนาดตัวอักษรให้ข้อ 3 เลขหัวข้อกับสูตรอยู่บรรทัดเดียวกัน */
+ .sh-ref{padding:8px 11px 10px}
+ .sh-ref .rf{gap:6px;margin:7px 0;font-size:clamp(11.5px,3.4vw,14px);flex-wrap:nowrap}
+ .sh-ref .rf mjx-container{font-size:90%!important}
+}
+
+ol.qs{list-style:none;counter-reset:qn;padding:0;margin:22px 0 0}
+ol.qs>li{counter-increment:qn;position:relative;margin:0 0 20px;padding:17px 15px 13px;min-width:0;
+ border:1.7px solid var(--fc);border-radius:15px;background:var(--qbg);break-inside:avoid;page-break-inside:avoid;contain:layout style}
+ol.qs.c2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:9mm;row-gap:24px;align-items:start}
+ol.qs.c2>li{margin:0}
+@media screen and (max-width:780px){ol.qs.c2{grid-template-columns:minmax(0,1fr)}}
+/* ปรับตามความกว้างจริงของพื้นที่ใบงาน: iPad แนวนอน / Split View / โน้ตบุ๊กจอเล็กที่เปิดแผงตั้งค่า */
+@media screen{
+ #main{container-type:inline-size;container-name:wsmain}
+ @container wsmain (max-width:756px){
+  .sheet{padding:16px 13px;border-radius:12px}
+  ol.qs.c2{grid-template-columns:minmax(0,1fr)}
+ }
+}
+ol.qs>li::before{content:"ข้อ " counter(qn);position:absolute;top:-12px;left:15px;
+ background:var(--fc);color:var(--bink);font-size:12.5px;font-weight:700;letter-spacing:.3px;
+ padding:2px 13px;border-radius:999px;box-shadow:0 2px 8px rgba(7,32,28,.25)}
+li.f-poly{--fc:var(--poly)}li.f-exp{--fc:var(--exp)}li.f-log{--fc:var(--log)}
+li.f-trig{--fc:var(--trig)}li.f-inv{--fc:var(--inv)}li.f-hyp{--fc:var(--hyp)}li.f-lin{--fc:var(--lin)}
+ol.qs>li>.mjd{color:var(--fc);font-size:.97em;text-align:center!important;display:flex;justify-content:center;align-items:center;width:100%}
+ol.qs>li>.mjd mjx-container[display="true"]{text-align:center!important;margin:4px auto!important}
+.qtag{display:inline-block;font-size:12px;padding:1px 11px;border-radius:999px;color:var(--fc);border:1px solid var(--fc)}
+.qhint{font-size:13.5px;color:var(--mut);margin-top:5px}
+.qwork{border-bottom:1px dotted var(--pln);margin-top:6px}
+.qbtns{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+.qbtns button{font-family:inherit;font-size:13px;font-weight:700;min-height:36px;padding:5px 16px;
+ border-radius:999px;cursor:pointer;border:none;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.qbtns button:hover{filter:brightness(1.08)}
+.qbtns .rr{background:linear-gradient(135deg,#f97316,#facc15);color:#3b1d00}
+.qbtns .sv{background:var(--fc);color:var(--bink)}
+/* ---- ระบบการ์ดแสดงวิธีทำ (สีสดใส + Pure Vector + Smart Auto-Balance) ---- */
+.sol{display:none;margin-top:11px;padding:0;background:transparent;border:0;font-size:14.5px;
+ container-type:inline-size;container-name:wssol}
+.sol.show{display:block}
+.sx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+.sx.sx1,ol.qs.c2 .sx{grid-template-columns:minmax(0,1fr)}
+.sx-cl,.sx-cr{display:flex;flex-direction:column;gap:10px;min-width:0}
+.sx.sx1 .sx-cl,.sx.sx1 .sx-cr,ol.qs.c2 .sx .sx-cl,ol.qs.c2 .sx .sx-cr{display:contents}
+.sx.sx1 .sx-u,ol.qs.c2 .sx .sx-u{order:1}
+.sx.sx1 .sx-v,ol.qs.c2 .sx .sx-v{order:2}
+.sx.sx1 .sx-k,ol.qs.c2 .sx .sx-k{order:3}
+.sx.sx1 .sx-a,ol.qs.c2 .sx .sx-a{order:4}
+.sx.sx1 .sx-f,ol.qs.c2 .sx .sx-f{order:5}
+.sx.sx1 .sx-f2,ol.qs.c2 .sx .sx-f2{order:6}
+@container wssol (max-width:620px){
+ .sx{grid-template-columns:minmax(0,1fr)}
+ .sx .sx-cl,.sx .sx-cr{display:contents}
+ .sx .sx-u{order:1}.sx .sx-v{order:2}.sx .sx-k{order:3}.sx .sx-a{order:4}.sx .sx-f{order:5}.sx .sx-f2{order:6}
+}
+.sx-c{min-width:0;height:fit-content;align-self: stretch;padding:10px 13px 11px;border-radius:13px;border:1.5px solid var(--cbdr,#cbd5e1);
+ background:var(--cbg,#f8fafc);color:var(--cink,#0f172a);overflow:hidden}
+.sx-k{height:fit-content!important;flex:0 0 auto!important}
+.sx-h{display:block;margin:0 0 6px;line-height:1.35}
+.sx-pill{display:inline-flex;align-items:baseline;gap:5px;padding:3px 12px;border-radius:999px;
+ background:var(--cpill,#2563eb);color:#fff;font-size:13px;font-weight:700;letter-spacing:.2px;line-height:1.35}
+/* โทนสีประจำการ์ดย่อย (สว่างสดใส อ่านง่าย และใช้เป็น Pure Vector ตอนพิมพ์) */
+.sx-u{--cbg:#eff6ff;--cbdr:#93c5fd;--cpill:#2563eb;--cink:#1e293b}
+.sx-v{--cbg:#fffbeb;--cbdr:#fcd34d;--cpill:#d97706;--cink:#1e293b}
+.sx-k{--cbg:#f5f3ff;--cbdr:#c4b5fd;--cpill:#7c3aed;--cink:#1e293b}
+.sx-a{--cbg:#ecfdf5;--cbdr:#6ee7b7;--cpill:#059669;--cink:#064e3b;border-width:1.8px}
+.sx-f,.sx-f2{--cbg:#ecfeff;--cbdr:#67e8f9;--cpill:#0891b2;--cink:#0f172a}
+.sx-ln{margin:3px 0;min-width:0;max-width:100%;overflow:hidden}
+.sx .mjd{margin:2px 0;max-width:100%;overflow:hidden}
+.sx mjx-container[display="true"]{text-align:left!important;margin:2px 0!important}
+.mj .al{display:block}
+/* โหมดมืด: กำหนดภายใต้ @media screen เท่านั้น เพื่อไม่ให้ติดสีดำตอนสั่งพิมพ์ */
+@media screen{
+ html[data-theme="dark"] .sx-u{--cbg:#0f1f38;--cbdr:#1d4ed8;--cpill:#2563eb;--cink:#e2e8f0}
+ html[data-theme="dark"] .sx-v{--cbg:#271a07;--cbdr:#b45309;--cpill:#d97706;--cink:#fef3c7}
+ html[data-theme="dark"] .sx-k{--cbg:#1d1236;--cbdr:#6d28d9;--cpill:#7c3aed;--cink:#ede9fe}
+ html[data-theme="dark"] .sx-a{--cbg:#06281e;--cbdr:#059669;--cpill:#059669;--cink:#d1fae5}
+ html[data-theme="dark"] .sx-f,html[data-theme="dark"] .sx-f2{--cbg:#082630;--cbdr:#0891b2;--cpill:#0891b2;--cink:#cffafe}
+}
+/* กล่อง "เฉลย" รวมท้ายแบบฝึกหัด */
+.sh-ans{margin-top:22px;padding:13px 16px 15px;border-radius:14px;border:1.5px solid var(--g2);background:var(--pbx);
+ break-inside:avoid;page-break-inside:avoid}
+.sh-ans-ttl{font-size:16px;font-weight:700;color:var(--g1);margin:0 0 10px;padding-bottom:6px;border-bottom:1.5px solid var(--pln)}
+html[data-theme="dark"] .sh-ans-ttl{color:#34d399}
+.sh-ans-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:8px 16px;align-items:baseline}
+.sh-ans-item{display:flex;align-items:baseline;gap:6px;min-width:0;font-size:14.5px;line-height:1.6}
+.sh-ans-num{font-weight:700;color:var(--g2);flex:0 0 auto;min-width:24px}
+html[data-theme="dark"] .sh-ans-num{color:#5eead4}
+.sh-ans-val{flex:1;min-width:0;overflow:hidden}
+.sh-foot{margin-top:20px;padding-top:8px;border-top:1px solid var(--pln);font-size:10.5px;color:var(--mut)}
+/* หน้าจอแคบ: แสดงเครดิตท้ายหน้าต่างแบบฝึกหัดเป็น 3 แถว */
+@media screen and (max-width:1000px){
+ .sh-foot.crline{flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  white-space:normal;text-align:center;font-size:11px!important;line-height:1.45}
+ .sh-foot.crline>span{white-space:normal}
+}
+.nores{color:#be123c;font-size:15px;padding:12px 0}
+
+/* ---- Pure Vector MathJax & ตัวเรนเดอร์สำรอง + Baseline Alignment ---- */
+.mj{font-family:"Cambria Math","STIX Two Math","Latin Modern Math",Georgia,"Times New Roman",serif;line-height:1.7;vertical-align:baseline}
+.mjd{display:block;margin:6px 0 4px;font-size:1.04em;max-width:100%;overflow:hidden;padding:2px 0}
+.mj i{font-style:italic}
+.mj .fx,.mj .up{font-style:normal}
+.mj sup{font-size:.72em;vertical-align:super;line-height:0}
+.mj .bn{padding:0 .17em}
+.mj .ig{font-size:1.75em;line-height:.6;vertical-align:-.3em;font-family:"Cambria Math","STIX Two Math","Times New Roman",serif;padding-right:.08em}
+.mj .igl{display:inline-flex;align-items:center}
+.mj .lm{display:inline-flex;flex-direction:column;font-size:.58em;line-height:1.08;margin-left:.1em}
+.mj .lm sup,.mj .lm sub{font-size:1em;vertical-align:baseline;line-height:1.08}
+.mj .fr{display:inline-block;vertical-align:middle;text-align:center;margin:0 .16em}
+.mj .fr>span{display:block;padding:0 .3em}
+.mj .fr>.t{border-bottom:1.3px solid currentColor}
+.mj .fs{font-size:.86em}
+.mj .sq{display:inline-flex;align-items:flex-start}
+.mj .sq>.r{font-size:1.2em;line-height:1;font-family:Georgia,serif}
+.mj .sq>.c{border-top:1.3px solid currentColor;margin-top:.12em;padding:0 .17em}
+.mj .bk{font-size:1.25em;vertical-align:-.1em}
+mjx-container{color:inherit;max-width:100%;overflow:visible;vertical-align:baseline}
+mjx-container[jax="SVG"]{display:inline!important;vertical-align:baseline;line-height:normal}
+.sx-pill mjx-container[jax="SVG"]>svg{vertical-align:0.06ex!important}
+mjx-container[jax="SVG"][display="true"]{display:block;margin:4px 0!important}
+mjx-container svg{shape-rendering:geometricPrecision;text-rendering:geometricPrecision;
+ stroke:none!important;stroke-width:0!important;max-width:100%}
+mjx-container svg *{stroke:none!important;stroke-width:0!important}
+/* จอสัมผัส (Touch): ปุ่มในใบงานต้องมีขนาดอย่างน้อย 44x44px */
+@media (pointer:coarse){
+ .mini,.qbtns button{min-height:44px;min-width:44px;padding:8px 18px}
+}
+@media (hover:none){
+ .mini:hover,.qbtns button:hover{filter:none}
+}
+
+/* ---- การสั่งพิมพ์ (@media print): Pure Vector 100% + โหมดซ่อนเฉลย vs แสดงเฉลย (1B) ---- */
+@media print{
+ #hdr,#panel,.qbtns,#err,.mini,.sh-ref .rh{display:none!important}
+ *,#app,.sheet,ol.qs>li,.sx-c,.sx-pill{box-shadow:none!important;text-shadow:none!important;filter:none!important}
+ html,body{height:auto!important;overflow:visible!important;display:block!important;
+  background:#fff!important;color:#000!important;padding:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ #app{display:block!important;height:auto!important;overflow:visible!important;padding:0!important;max-width:none!important}
+ #main{height:auto!important;overflow:visible!important;padding:0!important}
+ .sheet{background:#fff!important;color:#000!important;max-width:none!important;margin:0!important;
+  padding:0!important;border-radius:0!important;font-size:14.5px!important;line-height:1.65!important}
+ .sh-ins,.sh-ref,.sh-ans{background:#f1f8f9!important;color:#0f172a!important;border-color:#0f766e!important}
+ .sh-ans-ttl{color:#064e3b!important;border-bottom-color:#cbd5e1!important}
+ .sh-ans-num{color:#0f766e!important}
+ .sh-ref.fold .rb{display:block!important}
+ ol.qs{display:block!important;margin-top:14px!important}
+ /* พิมพ์แบบซ่อนเฉลย: พิมพ์ตามจำนวนคอลัมน์ที่เลือกไว้ (1 หรือ 2 คอลัมน์) */
+ body:not(.print-sol) ol.qs.c2{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  column-gap:7mm!important;row-gap:18px!important}
+ /* พิมพ์แบบแสดงเฉลย (1B): บังคับเป็น 1 คอลัมน์ (display:block) และจัดวิธีทำเป็น 2 ฝั่ง */
+ body.print-sol ol.qs,body.print-sol ol.qs.c2{display:block!important;margin-top:8px!important}
+ body.print-sol ol.qs>li{margin:8px 0 10px!important;padding:calc(14px * var(--pfit,1)) calc(12px * var(--pfit,1)) calc(10px * var(--pfit,1))!important;
+  font-size:calc(14.5px * var(--pfit,1))!important;line-height:calc(1.6 * var(--pfit,1))!important}
+ body.print-sol ol.qs>li .sol{font-size:calc(14px * var(--pfit,1))!important;margin-top:calc(8px * var(--pfit,1))!important}
+ body.print-sol ol.qs>li .sx{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:calc(7px * var(--pfit,1))!important}
+ body.print-sol ol.qs>li .sx .sx-cl,body.print-sol ol.qs>li .sx .sx-cr{display:flex!important;flex-direction:column!important;gap:calc(7px * var(--pfit,1))!important}
+ body.print-sol ol.qs>li .sx-c{padding:calc(7px * var(--pfit,1)) calc(10px * var(--pfit,1)) calc(8px * var(--pfit,1))!important}
+ body.print-sol ol.qs>li .sx-pill{font-size:calc(12.5px * var(--pfit,1))!important;padding:2px 10px!important}
+ /* ป้องกันขอบบนของป้าย "ข้อ ..." ยื่นข้ามหน้ากระดาษ และเรียง .qtag ต่อด้านขวาของป้าย "ข้อ ..." ไม่ให้ทับกัน */
+ ol.qs>li{background:#fff!important;margin-top:10px!important;padding-top:14px!important;
+  break-inside:avoid!important;page-break-inside:avoid!important}
+ ol.qs>li::before{top:7px!important;left:12px!important}
+ ol.qs>li>.qtag{margin-left:60px!important;vertical-align:middle}
+ .sx-u{background:#eff6ff!important;border-color:#93c5fd!important;color:#1e293b!important}
+ .sx-u .sx-pill{background:#2563eb!important;color:#fff!important}
+ .sx-v{background:#fffbeb!important;border-color:#fcd34d!important;color:#1e293b!important}
+ .sx-v .sx-pill{background:#d97706!important;color:#fff!important}
+ .sx-k{background:#f5f3ff!important;border-color:#c4b5fd!important;color:#1e293b!important}
+ .sx-k .sx-pill{background:#7c3aed!important;color:#fff!important}
+ .sx-a{background:#ecfdf5!important;border-color:#6ee7b7!important;color:#064e3b!important}
+ .sx-a .sx-pill{background:#059669!important;color:#fff!important}
+ .sx-f,.sx-f2{background:#ecfeff!important;border-color:#67e8f9!important;color:#0f172a!important}
+ .sx-f .sx-pill,.sx-f2 .sx-pill{background:#0891b2!important;color:#fff!important}
+ .sx-c{break-inside:avoid!important;page-break-inside:avoid!important}
+ .sh-stu .fd i,.qwork{border-color:#999!important}
+ .sh-foot{display:none!important}
+ .p-page{position:relative;box-sizing:border-box;width:100%;display:flex;flex-direction:column;justify-content:space-between;
+  min-height:281mm;padding-bottom:0;page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid}
+ .p-page:last-child{page-break-after:auto;break-after:auto}
+ .p-body{flex:1 1 auto;width:100%}
+ .p-foot{flex:0 0 auto;width:100%;margin-top:auto;padding-top:4px;margin-bottom:0;border-top:0.75px solid #94a3b8;
+  display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:center;gap:6px;
+  font-size:7px;line-height:1.2;color:#334155;white-space:nowrap;overflow:hidden}
+ .p-foot>span{flex:0 0 auto}
+ .mjd,.sx-ln{overflow:visible!important}
+ @page{size:A4;margin:10mm 11mm 5mm 11mm}
+}
+/* ให้โหมดจำลองการวัดขนาดก่อนพิมพ์ (body.measuring-print) ใช้ขนาดเดียวกับตอนพิมพ์จริงเป๊ะ */
+body.measuring-print .sheet{width:190mm!important;max-width:190mm!important;padding:0!important;font-size:14.5px!important;line-height:1.65!important}
+body.measuring-print.print-sol ol.qs,body.measuring-print.print-sol ol.qs.c2{display:block!important;margin-top:8px!important}
+body.measuring-print.print-sol ol.qs>li{margin:8px 0 10px!important;padding:calc(14px * var(--pfit,1)) calc(12px * var(--pfit,1)) calc(10px * var(--pfit,1))!important;
+ font-size:calc(14.5px * var(--pfit,1))!important;line-height:calc(1.6 * var(--pfit,1))!important}
+body.measuring-print.print-sol ol.qs>li .sol{font-size:calc(14px * var(--pfit,1))!important;margin-top:calc(8px * var(--pfit,1))!important}
+body.measuring-print.print-sol ol.qs>li .sx{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:calc(7px * var(--pfit,1))!important}
+body.measuring-print.print-sol ol.qs>li .sx-c{padding:calc(7px * var(--pfit,1)) calc(10px * var(--pfit,1)) calc(8px * var(--pfit,1))!important}
+body.measuring-print .qbtns,body.measuring-print .mini,body.measuring-print .sh-ref .rh{display:none!important}
+body.measuring-print .sh-ref.fold .rb{display:block!important}
+@media screen{.p-foot{display:none}}
+</style>
+
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<script>
+window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},
+ svg:{fontCache:'none',scale:1},options:{enableMenu:false},
+ startup:{typeset:false,ready:function(){
+  MathJax.startup.defaultReady();window.__MJ=1;
+  if(window.__onMJReady)window.__onMJReady();
+ }}};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+</head>
+<body>
+
+<header id="hdr">
+  <div id="hrow">
+    <div id="htitle"></div>
+    <div id="tools">
+      <button type="button" id="tGen">สุ่มโจทย์</button>
+      <button type="button" id="tSol">แสดงเฉลย</button>
+      <button type="button" id="tPrint">พิมพ์</button>
+      <button type="button" id="tTheme">มืด</button>
+      <button type="button" id="tPanel" class="on">ปิดตั้งค่า</button>
+    </div>
+  </div>
+</header>
+
+<div id="app">
+  <aside id="panel">
+    <div id="phd"><b>การตั้งค่า</b><button type="button" id="pClose">ปิด &times;</button></div>
+
+    <fieldset>
+      <legend>1. ประเภทของปริพันธ์</legend>
+      <div class="modes">
+        <button type="button" id="mInd" class="on">ปริพันธ์ไม่จำกัดเขต</button>
+        <button type="button" id="mDef">ปริพันธ์จำกัดเขต</button>
+      </div>
+      <label class="ck" id="iAnsRow" style="display:none"><input type="checkbox" id="iAns"> คำตอบเป็นจำนวนเต็ม</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>2. สูตรที่ใช้</legend>
+      <label class="ck"><input type="checkbox" class="fm" value="1" checked><span class="fl" id="fl1">1.</span></label>
+      <label class="ck"><input type="checkbox" class="fm" value="2" checked><span class="fl" id="fl2">2.</span></label>
+      <label class="ck"><input type="checkbox" class="fm" value="3" checked><span class="fl" id="fl3">3.</span></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>3. ชนิดของฟังก์ชัน <span class="mj" data-tex="\displaystyle u(x)"><i>u</i>(<i>x</i>)</span></legend>
+      <div class="selbar">
+        <button type="button" id="selAll">เลือกทั้งหมด</button>
+        <button type="button" id="selNone">ล้างทั้งหมด</button>
+      </div>
+      <label class="ck"><span class="dot" style="--c:var(--lin)"></span><input type="checkbox" class="fa" value="lin" checked> <span class="mj" data-tex="\displaystyle u(x)=bx"><i>u</i>(<i>x</i>) = <i>bx</i></span></label>
+      <label class="ck"><span class="dot" style="--c:var(--poly)"></span><input type="checkbox" class="fa" value="poly"> เอกนาม / พหุนาม</label>
+      <label class="ck"><span class="dot" style="--c:var(--exp)"></span><input type="checkbox" class="fa" value="exp"> เอกซ์โพเนนเชียล</label>
+      <label class="ck"><span class="dot" style="--c:var(--log)"></span><input type="checkbox" class="fa" value="log"> ลอการิทึม</label>
+      <label class="ck"><span class="dot" style="--c:var(--trig)"></span><input type="checkbox" class="fa" value="trig"> ตรีโกณมิติ</label>
+      <label class="ck"><span class="dot" style="--c:var(--inv)"></span><input type="checkbox" class="fa" value="inv"> ตรีโกณมิติผกผัน</label>
+      <label class="ck"><span class="dot" style="--c:var(--hyp)"></span><input type="checkbox" class="fa" value="hyp"> ไฮเพอร์โบลิก</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>4. ค่าคงที่ <span class="mj" data-tex="\displaystyle a"><i>a</i></span> และ <span class="mj" data-tex="\displaystyle b"><i>b</i></span> [<span class="mj" data-tex="\displaystyle u(x)=bx"><i>u</i>(<i>x</i>) = <i>bx</i></span>]</legend>
+      <div class="row">
+        <div><label class="f" for="a1"><span class="mj" data-tex="\displaystyle a"><i>a</i></span> ต่ำสุด</label><input type="number" id="a1" value="1" min="1" max="40" inputmode="numeric"></div>
+        <div><label class="f" for="a2"><span class="mj" data-tex="\displaystyle a"><i>a</i></span> สูงสุด</label><input type="number" id="a2" value="12" min="1" max="40" inputmode="numeric"></div>
+      </div>
+      <div class="row">
+        <div><label class="f" for="b1"><span class="mj" data-tex="\displaystyle b"><i>b</i></span> ต่ำสุด</label><input type="number" id="b1" value="1" min="1" max="30" inputmode="numeric"></div>
+        <div><label class="f" for="b2"><span class="mj" data-tex="\displaystyle b"><i>b</i></span> สูงสุด</label><input type="number" id="b2" value="12" min="1" max="30" inputmode="numeric"></div>
+      </div>
+      <label class="ck" id="k1Row"><input type="checkbox" id="k1"> มีค่าคงที่คูณโจทย์</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>5. หัวใบงานแบบฝึกหัด</legend>
+      <label class="ck"><input type="checkbox" id="sTtl" checked> แสดงชื่อใบงาน</label>
+      <label class="ck"><input type="checkbox" id="sInf" checked> แสดงวิชา อาจารย์</label>
+      <label class="ck"><input type="checkbox" id="sStu" checked> แสดงข้อมูลนักศึกษา</label>
+      <div class="row st">
+        <div><label class="f" for="tch">อาจารย์</label><input type="text" id="tch" value="รศ.ดร.พายัพ เกตุชั่ง"></div>
+        <div><label class="f" for="crs">รายวิชา</label><input type="text" id="crs" value="แคลคูลัสมูลฐานสำหรับวิศวกร"></div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>6. รูปแบบใบงานแบบฝึกหัด</legend>
+      <label class="ck"><input type="checkbox" id="srf" checked> แสดงกล่องสูตรในใบงาน</label>
+      <div class="row" style="margin-top:4px">
+        <div><label class="f" for="cnt">จำนวนข้อ</label><input type="number" id="cnt" value="10" min="1" max="50" inputmode="numeric"></div>
+        <div><label class="f" for="lvl">ระดับความยาก</label>
+          <select id="lvl"><option value="1">ง่าย</option><option value="2" selected>ปานกลาง</option><option value="3">ยาก</option><option value="0">คละทุกระดับ</option></select></div>
+      </div>
+      <div class="row">
+        <div><label class="f" for="col">จำนวนคอลัมน์</label>
+          <select id="col"><option value="1" selected>1 คอลัมน์</option><option value="2">2 คอลัมน์</option></select></div>
+        <div><label class="f" for="wsp">ช่องว่างทำโจทย์</label>
+          <select id="wsp"><option value="0" selected>ไม่เว้น</option><option value="20">20 มม.</option><option value="35">35 มม.</option><option value="50">50 มม.</option></select></div>
+      </div>
+      <label class="f" for="imdBtn">รูปแบบของฟังก์ชันตรีโกณมิติผกผัน</label>
+      <input type="hidden" id="imd" value="pow">
+      <div class="msel" id="imdBox">
+        <button type="button" class="msel-btn" id="imdBtn">
+          <span class="mj" data-tex="\displaystyle \sin^{-1} x\,,\,\tan^{-1} x\,,\,\sec^{-1} x"><span class="fx">sin</span><sup>&minus;1</sup>&thinsp;<i>x</i> , <span class="fx">tan</span><sup>&minus;1</sup>&thinsp;<i>x</i> , <span class="fx">sec</span><sup>&minus;1</sup>&thinsp;<i>x</i></span>
+        </button>
+        <div class="msel-list">
+          <div class="msel-opt on" data-val="pow"><span class="mj" data-tex="\displaystyle \sin^{-1} x\,,\,\tan^{-1} x\,,\,\sec^{-1} x"><span class="fx">sin</span><sup>&minus;1</sup>&thinsp;<i>x</i> , <span class="fx">tan</span><sup>&minus;1</sup>&thinsp;<i>x</i> , <span class="fx">sec</span><sup>&minus;1</sup>&thinsp;<i>x</i></span></div>
+          <div class="msel-opt" data-val="arc"><span class="mj" data-tex="\displaystyle \arcsin x\,,\,\arctan x\,,\,\operatorname{arcsec} x"><span class="fx">arcsin</span>&thinsp;<i>x</i> , <span class="fx">arctan</span>&thinsp;<i>x</i> , <span class="fx">arcsec</span>&thinsp;<i>x</i></span></div>
+        </div>
+      </div>
+      <label class="ck"><input type="checkbox" id="shn" checked> <span>แสดงคำใบ้ (<span class="mj" data-tex="\displaystyle u"><i>u</i></span> และ <span class="mj" data-tex="\displaystyle a"><i>a</i></span>)</span></label>
+      <label class="ck"><input type="checkbox" id="stg" checked> ติดป้ายชนิดโจทย์</label>
+      <label class="ck"><input type="checkbox" id="sAns" checked> แสดงเฉลยรวมท้ายแบบฝึกหัด</label>
+      <div class="mscale-row">
+        <span>ขนาดตัวอักษรคณิตศาสตร์</span>
+        <div class="mscale-bar">
+          <button type="button" class="mscale-btn" id="mDec" title="ลดขนาดตัวอักษรคณิตศาสตร์">&minus;</button>
+          <span class="mscale-val" id="mVal">100%</span>
+          <button type="button" class="mscale-btn" id="mInc" title="เพิ่มขนาดตัวอักษรคณิตศาสตร์">+</button>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>7. บันทึกและเรียกคืนแบบฝึกหัด</legend>
+      <div class="save-box">
+        <div class="save-row">
+          <input type="text" id="saveName" placeholder="ตั้งชื่อชุดแบบฝึกหัด (ไม่บังคับ)">
+          <button type="button" class="sbtn sbtn-save" id="btnSaveWs">บันทึก</button>
+        </div>
+        <div class="save-list" id="saveList"></div>
+        <div class="save-msg" id="saveMsg"></div>
+      </div>
+    </fieldset>
+
+    <div id="pResetWrap"><button type="button" id="pReset">คืนค่าเริ่มต้น</button></div>
+  </aside>
+
+  <main id="main">
+    <div id="err"></div>
+    <div id="out"></div>
+  </main>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ============ 0. ยูทิลิตี้ ============ */
+var EL_CACHE={};
+function $(i){
+ var c=EL_CACHE[i];
+ if(c&&c.isConnected!==false)return c;
+ c=document.getElementById(i);
+ if(c&&i.charAt(0)!=="q"&&i.charAt(0)!=="s"&&i!=="refbox"&&i!=="refTgl")EL_CACHE[i]=c;
+ return c;
+}
+var ESC_RE=/[&<>"]/,ESC_MAP={"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"};
+function esc(s){
+ var str=typeof s==="string"?s:String(s==null?"":s);
+ return ESC_RE.test(str)?str.replace(/[&<>"]/g,function(c){return ESC_MAP[c];}):str;
+}
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){var t=a%b;a=b;b=t;}return a||1;}
+function RNG(sd){var s=(sd>>>0)||1;
+ function r(){s=(s+0x6D2B79F5)|0;var t=Math.imul(s^(s>>>15),1|s);
+  t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;}
+ return{r:r,i:function(a,b){return b<a?a:a+Math.floor(r()*(b-a+1));},
+  p:function(a){return a[Math.floor(r()*a.length)];}};}
+function shuf(R,a){var x=a.slice(),i,j,t;for(i=x.length-1;i>0;i--){j=R.i(0,i);t=x[i];x[i]=x[j];x[j]=t;}return x;}
+var INF=1e9;
+/* ===== เฉลยรูปแบบใหม่ (1 / 2 คอลัมน์) ===== */
+
+function nxD(e){return seq(NXDDX,par(e));}
+function nxKd(b,e){return seq(num(b),nxD(e));}
+function nxKp(b,e){return seq(num(b),par(e));}
+function nxPw(n){return seq(num(n),pw(X,nd(n+"&minus;1",n+"-1",{s:1})));}
+function nxBx(b){return b===1?X:seq(num(b),X);}
+/* ข้อ 2: ไม่ต้องมีจุด (\cdot) คั่นหน้า d/dx หรือวงเล็บในกฎลูกโซ่ */
+function nxCh(o,i,v){
+ var vNode=(v&&v.s&&v.t.charAt(0)!=="-"&&v.t.indexOf("\\left(")!==0)?par(v):v;
+ return[seq(o,nxD(i)),seq(o,vNode)];
+}
+function nxChain(L,list){var R=[],i,e,last=L?L.t:"";
+ for(i=0;i<list.length;i++){e=list[i];if(!e||e.t===last)continue;R.push([R.length?null:L,e]);last=e.t;}
+ return R;}
+function nxAln(R){var h="",t=[],i,l,r;
+ for(i=0;i<R.length;i++){l=R[i][0];r=R[i][1];
+  if(i===0&&!l){
+   /* กรณีตัดขึ้นบรรทัดใหม่ในการ์ดที่ 2: บรรทัดแรกแสดงเฉพาะโจทย์โดยไม่มีเครื่องหมาย = นำหน้า */
+   h+='<span class="al">'+r.h+"</span>";t.push("&"+r.t);
+  }else{
+   h+='<span class="al">'+(l?l.h:"")+EQ.h+r.h+"</span>";t.push((l?l.t:"")+"&="+r.t);
+  }}
+ return nd(h,"\\begin{aligned}"+t.join("\\\\[3pt]")+"\\end{aligned}");}
+/* แปลง \tfrac ใน x ให้เป็น \dfrac เวลาแทนค่าใน u = ... เพื่อให้ขนาดตัวอักษรในวงเล็บเท่ากับผลลัพธ์ด้านขวา */
+function nxSubX(e,x){
+ var xBig=nd(x.h.replace(/fr fs/g,"fr"),x.t.replace(/\\tfrac/g,"\\dfrac"),{p:x.p,s:x.s}),
+  w=par(xBig),sm=/^\d+$/.test(xBig.t);
+ return nd(e.h.replace(/\d?<i>x<\/i>/g,function(m){var d=m.charAt(0)!=="<"?m.charAt(0):"";return d+(sm&&!d?xBig.h:w.h);}),
+  e.t.replace(/\d?x/g,function(m){var d=m.length>1?m.charAt(0):"";return d+(sm&&!d?xBig.t:w.t);}),{s:1});}
+/* ข้อ 4: จัดรูป u^2 ± a^2 เป็น (u)^2 ± a^2 เช่น (e^{-x})^2 - 3^2 ในทุกข้อ */
+function nxSqU(c){
+ return (c.u.t==="x")?X2:pw(par(c.u),N2);
+}
+/* ในสูตรที่ 3: จัดรูปตัวส่วนให้มี u(x) เต็มตัวคูณหน้ากรณฑ์เสมอ (นำสัมประสิทธิ์ b หรือ u คูณทั้งเศษและส่วน) */
+function nxRad(f,c,a){
+ var A2P=pw(num(a),N2),U2P=c?nxSqU(c):U2,q,rad;
+ q=(f===1)?sub(A2P,U2P):(f===2)?add(U2P,A2P):sub(U2P,A2P);
+ rad=(f===2)?q:sq(q);
+ if(f===3&&c)return mul(c.u,rad);
+ return rad;
+}
+/* สร้างบรรทัดแสดงการคูณเข้าและหารออก \frac{M}{M}\cdot\frac{1}{...} สำหรับสูตรที่ 3 */
+function nxMul3Step(f,c,a,nk,igNode){
+ if(f!==3||!c||c.u.t==="x")return null;
+ var bMul=(c.b>1&&c.dc===c.b*c.qc)?c.b:1,M=null;
+ if(c.dg&&!c.qg)M=(bMul>1)?seq(num(bMul),c.dg):c.dg;
+ else if(bMul>1)M=num(bMul);
+ if(!M)return null;
+ var A2P=pw(num(a),N2),U2P=nxSqU(c),rad=sq(sub(U2P,A2P)),
+  denOrig=mul(c.qd,rad),gOrig=c.qg?seq(c.qg,DXS):DXS;
+ return seq(nk,igNode,fr(M,M),CDOT,fr(N1,denOrig),gOrig);
+}
+function nxUr(f,a){
+ var A2P=pw(num(a),N2);
+ return (f===1)?sq(sub(A2P,U2)):(f===2)?add(U2,A2P):mul(U,sq(sub(U2,A2P)));
+}
+function nxBaseU(f,a){return nxUr(f,a);}
+/* สร้างพจน์ด้านหลังอินทิกรัลหลังจากนำสัมประสิทธิ์ b (หรือ u) คูณทั้งเศษและส่วนแล้ว เช่น 3 dx */
+function nxGxFull(c,f){
+ var bMul=(f===3&&c.b>1&&c.dc===c.b*c.qc)?c.b:1;
+ var gNode=numer(bMul,c.dg);
+ if(bMul===1&&!c.dg&&!c.dd)return DXS;
+ return seq(over(gNode,c.dd),DXS);
+}
+function nxCp(sg,cf){return(sg===1&&cf===1)?null:(sg<0?par(ratNode(sg,cf,1,0)):ratNode(sg,cf,1,0));}
+function nxDuTerm(sg,cf){
+ if(sg===1&&cf===1)return DU;
+ if(sg===-1&&cf===1)return par(seq(MN,DUP));
+ var r=ratNode(1,cf,1,0);
+ if(sg<0)return par(seq(MN,r,DUP));
+ return seq(r,DU);
+}
+function nxPr(c,a){if(!c)return a;if(!a)return c;return c===MN?seq(MN,a):seq(c,CDOT,a);}
+function nxDeDx(c,dc,dg,dd){
+ var hasG=!!(dc>1||dg||dd),de=over(numer(dc,dg),dd);
+ if(!hasG)return (c.sg<0)?seq(MN,DX):DX;
+ if(c.sg<0)de=seq(MN,de);
+ return seq(de,DXS);
+}
+/* ส่วนที่ 1: กำหนด u และหา du (สำหรับสูตร 3 ที่มีสัมประสิทธิ์ b เช่น u=3x ให้ค้างไว้ที่ du = 3 dx เพื่อนำไปแทนค่าได้เลย) */
+function nxU(c,f){
+ if(c.u.t==="x")return "";
+ var de=over(numer(c.dc,c.dg),c.dd),R,dl,cfRem,co,gx;
+ if(c.sg<0)de=seq(MN,de);
+ R=nxChain(NXDUDX,[nxD(c.u)].concat(c.dv||[],[de]));
+ dl=nxDeDx(c,c.dc,c.dg,c.dd);R.push([DUP,dl]);
+ cfRem=(f===3&&c.b>1&&c.dc===c.b*c.qc)?c.qc:c.dc;
+ co=cnode(c.sg,cfRem,0);gx=nxGxFull(c,f);
+ if(co||gx.t!==dl.t)R.push([seq(co,DUP),gx]);
+ return '<div class="sx-ln">กำหนดให้ '+MJ(dsp(seq(U,EQ,c.u)))+"</div>"+MJ(nxAln(R),1);}
+
+/* สร้างขั้นตอนย่อยอย่างละเอียดในการคำนวณค่าขอบเขต u = g(x) */
+function nxBdSteps(c,P){
+ var s=nxSubX(c.u,P.x),steps=[s];
+ /* กรณี u = b*x + m เช่น 8(23/16) - 8 = 23/2 - 8 = (23-16)/2 = 7/2 */
+ if(c.pol&&c.pol.length===2&&P.x&&P.un!==undefined){
+  var m0=c.pol[0],absM=Math.abs(m0),op=(m0<0)?sub:add,
+   bxN=P.un-m0*P.ud,bxD=P.ud,g=gcd(bxN,bxD),
+   rN=Math.round(bxN/g),rD=Math.round(bxD/g);
+  if(rD<0){rN=-rN;rD=-rD;}
+  var bxNode=ratNode(rN,rD,P.us||1,0);
+  steps.push(op(bxNode,num(absM)));
+  if(rD>1&&(P.us||1)===1){
+   var mMul=absM*rD,numExpr=(m0<0)?sub(sgnum(rN),num(mMul)):add(sgnum(rN),num(mMul));
+   steps.push(fr(numExpr,num(rD)));
+  }
+ }
+ /* กรณี u = ln(x) เมื่อ x = e^{k} เช่น ln(e^{-1/2}) = (-1/2) ln e = -1/2 */
+ else if(c.u.t==="\\ln x"&&P.un!==undefined&&P.un!==0){
+  steps.push(seq(P.u,CDOT,LNE_NODE));
+ }
+ /* กรณี u = tan(x), sin(x), cos(x) แสดงขั้นตอนตรีโกณมิติละเอียด เช่น tan(pi/3) = sin(pi/3)/cos(pi/3) = (sqrt(3)/2)/(1/2) = sqrt(3) */
+ else if(P.xn!==undefined&&P.xd!==undefined){
+  var absXn=Math.abs(P.xn),posAng=piNode(absXn,P.xd,0),posAngS=piNode(absXn,P.xd,1);
+  if(c.u.t==="\\tan x"&&P.xn!==0){
+   var negT=(P.xn<0),
+    sinP=fn("sin",par(posAng)),cosP=fn("cos",par(posAng)),
+    tc=TAN_SCD[P.xd]||TAN_SCD[4],
+    q1=fr(sinP,cosP),q2=tc.q2,q3=tc.q3;
+   if(negT)steps.push(seq(MN,fn("tan",par(posAngS))));
+   steps.push(negT?seq(MN,q1):q1);
+   steps.push(negT?seq(MN,q2):q2);
+   if(q3)steps.push(negT?seq(MN,q3):q3);
+  }else if(c.u.t==="\\sin x"&&P.xn<0){
+   steps.push(seq(MN,fn("sin",par(posAngS))));
+  }else if(c.u.t==="\\cos x"&&P.xn>0&&P.un<0&&P.xd>1){
+   var refAng=piNode(P.xd-P.xn,P.xd,1);
+   steps.push(seq(MN,fn("cos",par(refAng))));
+  }
+ }
+ steps.push(P.u);
+ var R=[],j,last="";
+ for(j=0;j<steps.length;j++){
+  if(!steps[j]||steps[j].t===last)continue;
+  if(R.length)R.push(EQ);
+  R.push(steps[j]);
+  last=steps[j].t;
+ }
+ return seq.apply(null,[U,EQ].concat(R));
+}
+/* ส่วนที่ 2: แทนค่า u ที่ขอบเขต (ถ้า u=x ไม่ต้องเปลี่ยนขอบเขต) */
+function nxBd(c,ptLo,ptHi){
+ if(c.u.t==="x")return "";
+ var L=[ptHi,ptLo],h="",i,P;
+ for(i=0;i<2;i++){P=L[i];
+  h+='<div class="sx-ln">ถ้า '+MJ(dsp(seq(X,EQ,P.x)))+" จะได้ "+
+   MJ(dsp(nxBdSteps(c,P)))+"</div>";}
+ return h;}
+/* ส่วนสุดท้าย: สูตรและสมบัติที่ใช้ */
+function nxBk(e){return nd("["+e.h+"]","\\left["+e.t+"\\right]",{s:1});}
+function nxRule(k,o){var T=NXRLT[k];
+ if(k==="F1")return dsp(seq(F1N,EQ,ivf("sin",UA_PAR,o.im),PLC));
+ if(k==="F2")return dsp(seq(F2N,EQ,fr(N1,AV),ivf("tan",UA_PAR,o.im),PLC));
+ if(k==="F3")return dsp(seq(F3N,EQ,fr(N1,AV),ivf("sec",UA_PAR,o.im),PLC));
+ if(k==="asin")return dsp(seq(NXDDX,nxBk(ivf("sin",X,o.im)),EQ,fr(N1,sq(sub(N1,X2)))));
+ if(k==="acos")return dsp(seq(NXDDX,nxBk(ivf("cos",X,o.im)),EQ,MN,fr(N1,sq(sub(N1,X2)))));
+ if(k==="atan")return dsp(seq(NXDDX,nxBk(ivf("tan",X,o.im)),EQ,fr(N1,add(N1,X2))));
+ if(k==="acot")return dsp(seq(NXDDX,nxBk(ivf("cot",X,o.im)),EQ,MN,fr(N1,add(N1,X2))));
+ if(!T)return null;
+ return dsp(T[0].charAt(0)==="!"?nd(T[1],T[0].slice(1),{s:1}):nd(NXHDX+T[1],NXDDT+T[0],{s:1}));}
+/* สร้างขั้นตอนการจัดกำลังสองสมบูรณ์อย่างละเอียดสำหรับพหุนาม ax^2 + bx + c ในการ์ดสูตรและสมบัติที่ใช้ */
+function nxCompSqDetail(c,f,a,D){
+ if(!D.useExp||!c.pol||c.pol.length!==2)return null;
+ var e0=c.pol[0],d=c.pol[1],absE=Math.abs(e0),opStr=(e0<0?"-":"+"),opH=(e0<0?'<span class="bn">&minus;</span>':'<span class="bn">+</span>'),
+  dxT=(d===1?"x":d+"x"),dxH=(d===1?"<i>x</i>":d+"<i>x</i>"),
+  dxSqT=(d===1?"x^{2}":"("+d+"x)^{2}"),dxSqH=(d===1?"<i>x</i><sup>2</sup>":"("+d+"<i>x</i>)<sup>2</sup>"),
+  mid2T="2("+dxT+")("+absE+")",mid2H="2("+dxH+")("+absE+")",
+  eSq=absE*absE,aSq=a*a,uSq=pw(c.u,N2),aPow=pw(num(a),N2),
+  C0=(f===1)?(aSq-eSq):(f===2)?(eSq+aSq):(eSq-aSq),
+  absC=Math.abs(C0),cSignT=(C0>=0?"+"+absC:"-"+absC),cSignH=(C0>=0?'<span class="bn">+</span>'+absC:'<span class="bn">&minus;</span>'+absC),
+  steps=[];
+ if(f===1){
+  var b1=-2*d*e0,quadIn=polNode([0,b1,d*d]),
+   cPreT=(C0===0?"":String(C0)),cPreH=(C0===0?"":String(C0)),
+   s1T=(C0===0?"-\\left("+quadIn.t+"\\right)":cPreT+"-\\left("+quadIn.t+"\\right)"),
+   s1H=(C0===0?"&minus;("+quadIn.h+")":cPreH+'<span class="bn">&minus;</span>('+quadIn.h+")"),
+   s2T=(C0===0?"":cPreT)+"-\\left("+dxSqT+opStr+mid2T+"+"+absE+"^{2}\\right)+"+absE+"^{2}",
+   s2H=(C0===0?"":cPreH)+'<span class="bn">&minus;</span>('+dxSqH+opH+mid2H+'<span class="bn">+</span>'+absE+'<sup>2</sup>)<span class="bn">+</span>'+absE+"<sup>2</sup>",
+   s3T=(C0===0?""+eSq:(C0+"+"+eSq))+"-"+uSq.t,
+   s3H=(C0===0?""+eSq:(C0+'<span class="bn">+</span>'+eSq))+'<span class="bn">&minus;</span>'+uSq.h;
+  steps.push(nd(s1H,s1T));
+  steps.push(nd(s2H,s2T));
+  if(C0!==0)steps.push(nd(s3H,s3T));
+  steps.push(sub(num(aSq),uSq));
+  if(a>1)steps.push(sub(aPow,uSq));
+ }else{
+  var t1T="\\left("+dxSqT+opStr+mid2T+"+"+absE+"^{2}\\right)-"+absE+"^{2}"+(C0===0?"":cSignT),
+   t1H="("+dxSqH+opH+mid2H+'<span class="bn">+</span>'+absE+'<sup>2</sup>)<span class="bn">&minus;</span>'+absE+"<sup>2</sup>"+(C0===0?"":cSignH),
+   t2T=uSq.t+"-"+eSq+(C0===0?"":cSignT),
+   t2H=uSq.h+'<span class="bn">&minus;</span>'+eSq+(C0===0?"":cSignH);
+  steps.push(nd(t1H,t1T));
+  if(C0!==0)steps.push(nd(t2H,t2T));
+  steps.push(f===2?add(uSq,num(aSq)):sub(uSq,num(aSq)));
+  if(a>1)steps.push(f===2?add(uSq,aPow):sub(uSq,aPow));
+ }
+ return nxAln(nxChain(D.qExp,steps));
+}
+var RULE_CACHE={},RULE_HTML_CACHE={};
+function nxRuleCached(k,o){
+ var ck=k+"|"+(o.im||"pow");
+ if(RULE_CACHE[ck]!==undefined)return RULE_CACHE[ck];
+ return (RULE_CACHE[ck]=nxRule(k,o));
+}
+function nxRList(o,c,f,a,D,def,ki,fam){
+ var ks=(c.u.t==="x")?[]:(c.rl||[]).slice(),seen={},items=[],i,k,ck,rh,e,csqNode,im=o.im||"pow";
+ if(D.useExp)ks.push("csq");
+ if(ki)ks.push("kint");
+ ks.push("F"+f);
+ if(def){ks.push("ftc");if(fam==="exp")ks.push("eln");else if(fam==="log")ks.push("lne");}
+ for(i=0;i<ks.length;i++){
+  k=ks[i];if(seen[k])continue;seen[k]=1;
+  ck=k+"|"+im;rh=RULE_HTML_CACHE[ck];
+  if(!rh){
+   e=nxRuleCached(k,o);if(!e)continue;
+   rh='<div class="sx-rf">'+MJ(e,1)+'</div>';
+   if(SVG_CACHE["D:"+e.t])RULE_HTML_CACHE[ck]=rh;
+  }
+  items.push(rh);
+  if(k==="csq"&&D.useExp){
+   csqNode=nxCompSqDetail(c,f,a,D);
+   if(csqNode)items.push('<div class="sx-rf">'+MJ(csqNode,1)+'</div>');
+  }
+ }
+ return items;
+}
+function nxSec(cls,n,ttl,body){return '<div class="sx-c '+cls+'"><div class="sx-h"><span class="sx-pill">'+n+". &nbsp;"+ttl+"</span></div>"+body+"</div>";}
+/* ============ 1. โครงสร้างสมการ (HTML + LaTeX + Number Node Pool) ============ */
+function nd(h,t,o){o=o||{};return{h:h,t:t,p:o.p?1:0,s:o.s?1:0};}
+var NUM_POOL={};
+function num(n){
+ var c=NUM_POOL[n];if(c)return c;
+ var s=String(n),x={h:s,t:s,p:0,s:1};
+ if(typeof n==="number"&&n>=-200&&n<=1600)NUM_POOL[n]=x;
+ return x;
+}
+function vr(c){return nd("<i>"+c+"</i>",c,{s:1});}
+function seq(){var h="",t="",i,a;for(i=0;i<arguments.length;i++){a=arguments[i];if(a){h+=a.h;t+=a.t;}}return nd(h,t);}
+function par(e){return nd("("+e.h+")","\\left("+e.t+"\\right)",{s:1});}
+function wr(e){return e.p?par(e):e;}
+function mul(){var L=[],h="",t="",i,e;
+ for(i=0;i<arguments.length;i++)if(arguments[i])L.push(arguments[i]);
+ if(!L.length)return null;if(L.length===1)return L[0];
+ for(i=0;i<L.length;i++){e=wr(L[i]);h+=e.h;t+=e.t;}return nd(h,t);}
+function add(a,b){return nd(a.h+'<span class="bn">+</span>'+b.h,a.t+"+"+b.t,{p:1});}
+function sub(a,b){return nd(a.h+'<span class="bn">&minus;</span>'+b.h,a.t+"-"+b.t,{p:1});}
+function fr(a,b){return nd('<span class="fr"><span class="t">'+a.h+'</span><span class="b">'+b.h+'</span></span>',
+ "\\dfrac{"+a.t+"}{"+b.t+"}",{s:1});}
+function frS(a,b){return nd('<span class="fr fs"><span class="t">'+a.h+'</span><span class="b">'+b.h+'</span></span>',
+ "\\tfrac{"+a.t+"}{"+b.t+"}",{s:1});}
+function sq(e){return nd('<span class="sq"><span class="r">&radic;</span><span class="c">'+e.h+'</span></span>',
+ "\\sqrt{"+e.t+"}",{s:1});}
+function pw(b,e){var w=b.s?b:par(b);return nd(w.h+"<sup>"+e.h+"</sup>","{"+w.t+"}^{"+e.t+"}",{s:1});}
+function dsp(e){return nd(e.h,"\\displaystyle "+e.t,{s:1});}
+var OPS={sin:"\\sin",cos:"\\cos",tan:"\\tan",sec:"\\sec",csc:"\\csc",cot:"\\cot",sinh:"\\sinh",
+ cosh:"\\cosh",tanh:"\\tanh",coth:"\\coth",sech:"\\operatorname{sech}",csch:"\\operatorname{csch}",ln:"\\ln"};
+var IARC={sin:"arcsin",cos:"arccos",tan:"arctan",cot:"arccot",sec:"arcsec"};
+var ITEX={arcsin:"\\arcsin",arccos:"\\arccos",arctan:"\\arctan",arccot:"\\operatorname{arccot}",
+ arcsec:"\\operatorname{arcsec}"};
+function fnx(hn,tn,arg,p){var A=arg.s?arg:par(arg),sh=arg.s?"&thinsp;":"",st=arg.s?" ":"";
+ return nd('<span class="fx">'+hn+"</span>"+(p?"<sup>"+p.h+"</sup>":"")+sh+A.h,tn+(p?"^{"+p.t+"}":"")+st+A.t);}
+function fn(n,a,p){return fnx(n,OPS[n],a,p);}
+function ivf(b,a,m,p){if(m==="pow")return fnx(b,OPS[b],a,p||nd("&minus;1","-1"));
+ var n=IARC[b];return fnx(n,ITEX[n],a,p||null);}
+var dR='<span class="up">d</span>';
+var X=vr("x"),U=vr("u"),AV=vr("a"),N0=num(0),N1=num(1),N2=num(2),
+ X2=pw(X,N2),U2=pw(U,N2),A2S=pw(AV,N2),
+ EQ=nd('<span class="bn">=</span>',"="),MIN=nd('<span class="bn">&minus;</span>',"-"),
+ MN=nd("&minus;","-"),PIS=nd("&pi;&#8202;","\\pi ",{s:1}),
+ CDOT=nd('<span class="bn">&middot;</span>',"\\cdot "),
+ PLC=nd('<span class="bn">+</span><i>C</i>',"+C"),
+ IG=nd('<span class="ig">&#8747;</span>',"\\int "),
+ DU=nd("&thinsp;"+dR+"<i>u</i>","\\,\\mathrm{d}u",{s:1}),
+ DUP=nd(dR+"<i>u</i>","\\mathrm{d}u",{s:1}),
+ DX=nd(dR+"<i>x</i>","\\mathrm{d}x",{s:1}),
+ DXS=nd("&thinsp;"+dR+"<i>x</i>","\\,\\mathrm{d}x",{s:1}),
+ PI=Math.PI,P2=Math.PI/2;
+/* ===== ชุด NX: ต้องอยู่หลังค่าคงที่หลัก (ใช้ dR, DUP, DX) ===== */
+var NXDDX,NXDUDX, /* ใส่ค่าภายหลัง หลังประกาศ dR, DUP, DX แล้ว (ดูด้านล่าง PI=Math.PI) */
+ NXTHF=nd("&there4;&ensp;","\\therefore\\quad "),
+ NXDDT="\\dfrac{\\mathrm{d}}{\\mathrm{d}x}",NXHDX="d/d<i>x</i>&thinsp;";
+/* สูตร: "!" นำหน้า = ไม่ต้องเติม d/dx ข้างหน้า */
+var NXRLT={
+ pow:["\\left[x^{n}\\right]=nx^{n-1}","[<i>x</i><sup><i>n</i></sup>] = <i>nx</i><sup><i>n</i>&minus;1</sup>"],
+ x1:["\\left[x\\right]=1","[<i>x</i>] = 1"],
+ kx:["\\left[cx\\right]=c","[<i>cx</i>] = <i>c</i>"],
+ con:["\\left[c\\right]=0","[<i>c</i>] = 0"],
+ cst:["\\left[c\\,f(x)\\right]=c\\,\\dfrac{\\mathrm{d}}{\\mathrm{d}x}\\left[f(x)\\right]","[<i>c f</i>(<i>x</i>)] = <i>c</i> d/d<i>x</i> [<i>f</i>(<i>x</i>)]"],
+ sum:["\\left[f(x)\\pm g(x)\\right]=\\dfrac{\\mathrm{d}f(x)}{\\mathrm{d}x}\\pm\\dfrac{\\mathrm{d}g(x)}{\\mathrm{d}x}","[<i>f</i>(<i>x</i>) &plusmn; <i>g</i>(<i>x</i>)] = d<i>f</i>(<i>x</i>)/d<i>x</i> &plusmn; d<i>g</i>(<i>x</i>)/d<i>x</i>"],
+ exp:["\\left[e^{x}\\right]=e^{x}","[<i>e<sup>x</sup></i>] = <i>e<sup>x</sup></i>"],
+ expc:["!\\dfrac{\\mathrm{d}e^{u}}{\\mathrm{d}x}=e^{u}\\dfrac{\\mathrm{d}u}{\\mathrm{d}x}","d<i>e<sup>u</sup></i>/d<i>x</i> = <i>e<sup>u</sup></i> d<i>u</i>/d<i>x</i>"],
+ ax:["\\left[c^{x}\\right]=c^{x}\\ln c","[<i>c<sup>x</sup></i>] = <i>c<sup>x</sup></i> ln <i>c</i>"],
+ ln:["\\left[\\ln x\\right]=\\dfrac{1}{x}","[ln <i>x</i>] = 1/<i>x</i>"],
+ lnc:["\\left[\\ln u\\right]=\\dfrac{1}{u}\\dfrac{\\mathrm{d}u}{\\mathrm{d}x}","[ln <i>u</i>] = (1/<i>u</i>) d<i>u</i>/d<i>x</i>"],
+ sin:["\\left[\\sin x\\right]=\\cos x","[sin <i>x</i>] = cos <i>x</i>"],
+ cos:["\\left[\\cos x\\right]=-\\sin x","[cos <i>x</i>] = &minus;sin <i>x</i>"],
+ tan:["\\left[\\tan x\\right]=\\sec^{2}x","[tan <i>x</i>] = sec<sup>2</sup><i>x</i>"],
+ sec:["\\left[\\sec x\\right]=\\sec x\\tan x","[sec <i>x</i>] = sec <i>x</i> tan <i>x</i>"],
+ cot:["\\left[\\cot x\\right]=-\\csc^{2}x","[cot <i>x</i>] = &minus;csc<sup>2</sup><i>x</i>"],
+ csc:["\\left[\\csc x\\right]=-\\csc x\\cot x","[csc <i>x</i>] = &minus;csc <i>x</i> cot <i>x</i>"],
+ sinh:["\\left[\\sinh x\\right]=\\cosh x","[sinh <i>x</i>] = cosh <i>x</i>"],
+ cosh:["\\left[\\cosh x\\right]=\\sinh x","[cosh <i>x</i>] = sinh <i>x</i>"],
+ tanh:["\\left[\\tanh x\\right]=\\operatorname{sech}^{2}x","[tanh <i>x</i>] = sech<sup>2</sup><i>x</i>"],
+ coth:["\\left[\\coth x\\right]=-\\operatorname{csch}^{2}x","[coth <i>x</i>] = &minus;csch<sup>2</sup><i>x</i>"],
+ sech:["\\left[\\operatorname{sech}x\\right]=-\\operatorname{sech}x\\tanh x","[sech <i>x</i>] = &minus;sech <i>x</i> tanh <i>x</i>"],
+ rt:["!\\sqrt{x}=x^{\\frac{1}{2}}","&radic;<i>x</i> = <i>x</i><sup>1/2</sup>"],
+ csq:["!(p\\pm q)^{2}=p^{2}\\pm 2pq+q^{2}","(<i>p</i> &plusmn; <i>q</i>)<sup>2</sup> = <i>p</i><sup>2</sup> &plusmn; 2<i>pq</i> + <i>q</i><sup>2</sup>"],
+ kint:["!\\int c\\,f(x)\\,\\mathrm{d}x=c\\int f(x)\\,\\mathrm{d}x","&int; <i>c f</i>(<i>x</i>) d<i>x</i> = <i>c</i> &int; <i>f</i>(<i>x</i>) d<i>x</i>"],
+ ftc:["!\\int_{a}^{b} f(u)\\,\\mathrm{d}u=\\Big[F(u)\\Big]_{a}^{b}=F(b)-F(a)","&int;<sub><i>a</i></sub><sup><i>b</i></sup> <i>f</i>(<i>u</i>) d<i>u</i> = [<i>F</i>(<i>u</i>)]<sub><i>a</i></sub><sup><i>b</i></sup> = <i>F</i>(<i>b</i>) &minus; <i>F</i>(<i>a</i>)"],
+ eln:["!e^{\\ln k}=k","<i>e</i><sup>ln <i>k</i></sup> = <i>k</i>"],
+ lne:["!\\ln e^{k}=k","ln <i>e<sup>k</sup></i> = <i>k</i>"]};
+/* ===== จบชุด NX ===== */
+NXDDX=fr(nd(dR,"\\mathrm{d}",{s:1}),DX);
+NXDUDX=fr(DUP,DX);
+/* สูตรมาตรฐานทั้ง 3 */
+var F1N=seq(IG,fr(N1,sq(sub(A2S,U2))),DU),
+    F2N=seq(IG,fr(N1,add(U2,A2S)),DU),
+    F3N=seq(IG,fr(N1,mul(U,sq(sub(U2,A2S)))),DU),
+    TRIO_F=[dsp(F1N),dsp(F2N),dsp(F3N)];
+function trioHTML(){
+ return '<span class="trio"><span class="ti"><b>1.</b>'+MJ(TRIO_F[0])+'</span>'+
+  '<span class="ti"><b>2.</b>'+MJ(TRIO_F[1])+'</span>'+
+  '<span class="ti"><b>3.</b>'+MJ(TRIO_F[2])+'</span></span>';}
+function ex(b,neg){var s=(b===1?"":String(b)),m=neg?"&minus;":"",mt=neg?"-":"";
+ return nd("<i>e</i><sup>"+m+s+"<i>x</i></sup>","e^{"+mt+s+"x}",{s:1});}
+/* บังคับให้ขอบเขตล่างและบนใช้ \tfrac เสมอ เพื่อไม่ให้เศษส่วนในขอบเขตล่างขยายใหญ่เป็น \dfrac */
+function limTex(e){return e.t.replace(/\\dfrac/g,"\\tfrac");}
+function igb(lo,hi){return nd('<span class="igl"><span class="ig">&#8747;</span><span class="lm"><sup>'+
+ hi.h+'</sup><sub>'+lo.h+'</sub></span></span>',"\\int_{"+limTex(lo)+"}^{"+limTex(hi)+"}");}
+function bar(e,lo,hi){return nd('<span class="bk">[</span>'+e.h+'<span class="bk">]</span><span class="lm"><sup>'+
+ hi.h+'</sup><sub>'+lo.h+'</sub></span>',"\\left["+e.t+"\\right]_{"+limTex(lo)+"}^{"+limTex(hi)+"}");}
+var SIN=fn("sin",X),COS=fn("cos",X),TAN=fn("tan",X),SEC=fn("sec",X),CSC=fn("csc",X),COT=fn("cot",X),
+ SIN2=fn("sin",X,N2),COS2=fn("cos",X,N2),TAN2=fn("tan",X,N2),SEC2=fn("sec",X,N2),
+ CSC2=fn("csc",X,N2),COT2=fn("cot",X,N2),SH=fn("sinh",X),CH=fn("cosh",X),TH=fn("tanh",X),
+ CTH=fn("coth",X),SCH=fn("sech",X),SH2=fn("sinh",X,N2),CH2=fn("cosh",X,N2),TH2=fn("tanh",X,N2),
+ CTH2=fn("coth",X,N2),SCH2=fn("sech",X,N2),CCH2=fn("csch",X,N2),
+ LNX=fn("ln",X),LNX2=fn("ln",X,N2),EX=ex(1),E2X=ex(2),
+ EX2=nd("<i>e</i><sup><i>x</i>&sup2;</sup>","e^{x^{2}}",{s:1}),
+ EX2B=nd("<i>e</i><sup>2<i>x</i>&sup2;</sup>","e^{2x^{2}}",{s:1});
+
+/* ============ 2. พหุนาม (กระจายกำลังสอง) ============ */
+function polMul(p,q){var r=[],i,j;for(i=0;i<p.length+q.length-1;i++)r.push(0);
+ for(i=0;i<p.length;i++)for(j=0;j<q.length;j++)r[i+j]+=p[i]*q[j];return r;}
+function polAddC(p,c){var r=p.slice();r[0]=(r[0]||0)+c;return r;}
+function polNeg(p){var r=[],i;for(i=0;i<p.length;i++)r.push(-p[i]);return r;}
+function polNZ(p){var n=0,i;for(i=0;i<p.length;i++)if(p[i])n++;return n;}
+function polNode(p){var i,c,ab,body,xp,h="",tx="",first=true,neg=false;
+ for(i=p.length-1;i>=0;i--){c=p[i];if(!c)continue;ab=Math.abs(c);
+  if(i===0)body=num(ab);else{xp=(i===1)?X:pw(X,num(i));body=(ab===1)?xp:seq(num(ab),xp);}
+  if(first){if(c<0){h+=MN.h;tx+=MN.t;neg=true;}first=false;}
+  else if(c<0){h+='<span class="bn">&minus;</span>';tx+="-";}
+  else{h+='<span class="bn">+</span>';tx+="+";}
+  h+=body.h;tx+=body.t;}
+ if(first)return N0;
+ return nd(h,tx,{p:(polNZ(p)>1||neg)?1:0});}
+
+/* ============ 3. จำนวนตรรกยะ / π ============ */
+function rat(n,d){if(d<0){n=-n;d=-d;}if(n===0)return{n:0,d:1};var g=gcd(n,d);return{n:Math.round(n/g),d:Math.round(d/g)};}
+function ratNode(n,d,s,sm){s=s||1;if(n===0)return N0;
+ if(d<0){n=-n;d=-d;}
+ var g=gcd(n,d),neg,top,node;n=Math.round(n/g);d=Math.round(d/g);neg=n<0;n=Math.abs(n);
+ top=(s===1)?num(n):((n===1)?sq(num(s)):seq(num(n),sq(num(s))));
+ node=(d===1)?top:(sm?frS(top,num(d)):fr(top,num(d)));
+ return neg?seq(MN,node):node;}
+var UA_PAR=par(fr(U,AV)),
+ LNE_NODE=nd('<span class="fx">ln</span>&thinsp;<i>e</i>',"\\ln e",{s:1}),
+ TAN_SCD={
+  3:{q2:fr(ratNode(1,2,3,1),ratNode(1,2,1,1)),q3:seq(ratNode(1,2,3,0),CDOT,ratNode(2,1,1,0))},
+  6:{q2:fr(ratNode(1,2,1,1),ratNode(1,2,3,1)),q3:seq(ratNode(1,2,1,0),CDOT,ratNode(2,1,3,0))},
+  4:{q2:fr(ratNode(1,2,2,1),ratNode(1,2,2,1)),q3:null}
+ };
+function tval(t){return t.n*Math.sqrt(t.s)/t.d;}
+function lnRat(n,d,s){var g=gcd(n,d);
+ if(s===1&&Math.round(n/g)===1&&Math.round(d/g)===1)return N0;
+ return fn("ln",ratNode(n,d,s,1));}
+function expRat(n,d){if(n===0)return N1;
+ var g=gcd(n,d),nn=Math.round(n/g),dd=Math.round(d/g),E;
+ if(nn===1&&dd===1)return vr("e");
+ E=ratNode(n,d,1,1);return nd("<i>e</i><sup>"+E.h+"</sup>","e^{"+E.t+"}",{s:1});}
+function piNode(n,d,sm){if(n===0)return N0;if(d<0){n=-n;d=-d;}
+ var g=gcd(n,d),neg,top,node;n=Math.round(n/g);d=Math.round(d/g);neg=n<0;n=Math.abs(n);
+ top=(n===1)?PIS:seq(num(n),PIS);
+ node=(d===1)?top:(sm?frS(top,num(d)):fr(top,num(d)));
+ return neg?seq(MN,node):node;}
+function cnode(n,d,pi){if(n===0)return N0;if(d<0){n=-n;d=-d;}
+ var g=gcd(n,d),neg,core;n=Math.round(n/g);d=Math.round(d/g);neg=n<0;n=Math.abs(n);
+ if(pi)core=fr(num(n),d===1?PIS:seq(num(d),PIS));
+ else if(d===1)core=(n===1)?null:num(n);
+ else core=fr(num(n),num(d));
+ if(neg)return core?seq(MN,core):MN;
+ return core;}
+function sgnum(n){return n<0?seq(MN,num(-n)):num(n);}
+function numer(k,g){if(k===1)return g||N1;return g?seq(num(k),g):num(k);}
+function over(nu,de){return de?fr(nu,de):nu;}
+
+/* ============ 4. MathJax (In-Memory SVG Cache + Batch Read/Write Balance + Chunked Idle Typesetting) ============ */
+var SVG_CACHE={},SVG_KEYS=[];
+function MJ(e,disp){
+ var g=disp?"div":"span",ck=(disp?"D:":"I:")+e.t,cached=SVG_CACHE[ck];
+ if(cached){
+  return "<"+g+' class="mj'+(disp?" mjd":"")+'" data-tex="'+esc(e.t)+'"'+(disp?' data-disp="1"':"")+' data-done="1">'+cached+"</"+g+">";
+ }
+ return "<"+g+' class="mj'+(disp?" mjd":"")+'" data-tex="'+esc(e.t)+'"'+(disp?' data-disp="1"':"")+">"+e.h+"</"+g+">";
+}
+function saveSvgCache(nodes){
+ for(var i=0;i<nodes.length;i++){
+  var e=nodes[i],tx=e.getAttribute("data-tex");
+  if(!tx)continue;
+  var ck=(e.getAttribute("data-disp")?"D:":"I:")+tx;
+  if(!SVG_CACHE[ck]&&e.firstElementChild){
+   if(SVG_KEYS.length>2000){delete SVG_CACHE[SVG_KEYS.shift()];}
+   SVG_CACHE[ck]=e.innerHTML;
+   SVG_KEYS.push(ck);
+  }
+ }
+}
+function mjOK(){return !!(window.MathJax&&window.MathJax.typeset&&window.__MJ);}
+
+/* Batch Read -> Batch Write ป้องกัน Forced Synchronous Reflow ในการ์ดคำนวณปริพันธ์ */
+function fitKCards(root){
+ try{
+  var scope=root||$("out");if(!scope)return;
+  var kbs=scope.querySelectorAll(".sx-kbody"),i,kb,card,svgEl,svgW,availW,toBrk=[];
+  for(i=0;i<kbs.length;i++){
+   kb=kbs[i];
+   if(kb.getAttribute("data-mode")==="brk")continue;
+   card=kb.parentElement;if(!card||!card.offsetParent)continue;
+   var kbk=kb.getAttribute("data-kbrk");
+   if(!kbk)continue;
+   availW=card.clientWidth-26;
+   svgEl=kb.querySelector("mjx-container svg");
+   svgW=svgEl?svgEl.getBoundingClientRect().width:kb.scrollWidth;
+   if(svgW>availW)toBrk.push({kb:kb,kbk:kbk});
+  }
+  for(i=0;i<toBrk.length;i++){
+   toBrk[i].kb.setAttribute("data-mode","brk");
+   toBrk[i].kb.innerHTML=toBrk[i].kbk;
+   typesetNow(toBrk[i].kb);
+  }
+ }catch(e){}
+}
+
+/* 3-Phase Batch Auto-Balance: แยกเฟส Reset -> Measure -> Mutate เพื่อตัดปัญหา Forced Synchronous Reflow 100% */
+function balanceFormulaCards(root,force){
+ try{
+  var scope=root||$("out");if(!scope)return;
+  if(!force&&!ALLSOL&&!scope.querySelector(".sol.show"))return;
+  fitKCards(scope);
+  var boxes=scope.querySelectorAll(".sx.sx2"),work=[],i,bx,cl,cr,f1,f2,curW;
+  /* Phase 1: Batch Reset & Typeset */
+  for(i=0;i<boxes.length;i++){
+   bx=boxes[i];
+   if(!bx.offsetParent)continue;
+   curW=bx.clientWidth;
+   if(!force&&bx.getAttribute("data-bal")===String(curW))continue;
+   cl=bx.querySelector(".sx-cl");cr=bx.querySelector(".sx-cr");
+   if(!cl||!cr)continue;
+   f1=bx.querySelector(".sx-f");
+   f2=bx.querySelector(".sx-f2");
+   if(f2){
+    var moved=f2.querySelectorAll(".sx-rf");
+    if(f1){for(var m=0;m<moved.length;m++)f1.appendChild(moved[m]);}
+    if(f2.parentNode)f2.parentNode.removeChild(f2);
+   }
+   if(!f1)continue;
+   if(f1.parentNode!==cl)cl.appendChild(f1);
+   typesetNow(f1);
+   work.push({bx:bx,cl:cl,cr:cr,f1:f1,fNum:bx.getAttribute("data-fnum")||"4",w:String(curW)});
+  }
+  if(!work.length)return;
+  /* Phase 2: Batch Read (วัดขนาดทั้งหมดรวดเดียวโดยไม่แก้ไข DOM) */
+  var plans=[],it,rfs,nItems,hFull,hL0,hR0,rH,j,sumH,headH,bestK,bestDiff,accL,k,estL,estR,diff;
+  for(i=0;i<work.length;i++){
+   it=work[i];f1=it.f1;
+   rfs=f1.querySelectorAll(".sx-rf");nItems=rfs.length;
+   if(!nItems){plans.push({it:it,act:0});continue;}
+   hFull=f1.offsetHeight+10;hL0=it.cl.offsetHeight-hFull;hR0=it.cr.offsetHeight;
+   if(hL0>=hR0+hFull){plans.push({it:it,act:1});continue;}
+   if(hL0+hFull<=hR0+20||nItems<2){plans.push({it:it,act:0});continue;}
+   rH=[];sumH=0;
+   for(j=0;j<nItems;j++){var hh=rfs[j].offsetHeight+6;rH.push(hh);sumH+=hh;}
+   headH=Math.max(28,f1.offsetHeight-sumH);bestK=nItems;bestDiff=Math.abs((hL0+f1.offsetHeight)-hR0);accL=0;
+   for(k=1;k<nItems;k++){
+    accL+=(rH[k-1]||38);
+    estL=hL0+headH+accL;
+    estR=hR0+headH+(sumH-accL)+10;
+    diff=Math.abs(estL-estR);
+    if(diff<bestDiff){bestDiff=diff;bestK=k;}
+   }
+   plans.push({it:it,act:(bestK>0&&bestK<nItems)?2:0,bestK:bestK,rfs:rfs,nItems:nItems});
+  }
+  /* Phase 3: Batch Write (อัปเดต DOM ทั้งหมดรวดเดียว) */
+  for(i=0;i<plans.length;i++){
+   var pl=plans[i];it=pl.it;
+   if(pl.act===1){
+    it.cr.appendChild(it.f1);
+   }else if(pl.act===2){
+    var cont=document.createElement("div"),frag=document.createDocumentFragment();
+    cont.className="sx-c sx-f2";
+    cont.innerHTML='<div class="sx-h"><span class="sx-pill">'+it.fNum+'. &nbsp;สูตรและสมบัติที่ใช้ (ต่อ)</span></div>';
+    for(j=pl.bestK;j<pl.nItems;j++)frag.appendChild(pl.rfs[j]);
+    cont.appendChild(frag);
+    it.cr.appendChild(cont);
+   }
+   it.bx.setAttribute("data-bal",it.w);
+  }
+ }catch(e){}
+}
+
+function prepTexNodes(root,onlyVisible){
+ var L=root.querySelectorAll("[data-tex]:not([data-done])"),todo=[],i,e,d,tx,ck;
+ for(i=0;i<L.length;i++){
+  e=L[i];
+  if(onlyVisible){
+   var sol=e.closest?e.closest(".sol"):null;
+   if(sol&&sol.className.indexOf("show")<0)continue;
+   var hn=e.closest?e.closest(".qhint"):null;
+   if(hn&&hn.style.display==="none")continue;
+  }
+  d=e.getAttribute("data-disp");tx=e.getAttribute("data-tex");
+  ck=(d?"D:":"I:")+tx;
+  if(SVG_CACHE[ck]){
+   e.innerHTML=SVG_CACHE[ck];
+   e.setAttribute("data-done","1");
+   continue;
+  }
+  e.textContent=(d?"\\[":"\\(")+tx+(d?"\\]":"\\)");
+  e.setAttribute("data-done","1");
+  todo.push(e);
+ }
+ return todo;
+}
+function typesetNow(root){
+ if(!mjOK()||!root)return;
+ var todo=prepTexNodes(root,false);
+ if(!todo.length)return;
+ try{
+  window.MathJax.typeset(todo);
+  saveSvgCache(todo);
+ }catch(x){}
+}
+function typeset(root){
+ if(!mjOK()||!root)return;
+ var visTodo=prepTexNodes(root,true);
+ if(visTodo.length){
+  try{
+   window.MathJax.typeset(visTodo);
+   saveSvgCache(visTodo);
+  }catch(x){}
+ }
+ balanceFormulaCards(root);
+}
+
+/* ============ 5. แม่แบบ u(x)
+   du/dx = sg·dc·dg/dd   ,   (du/dx)/u = sg·qc·qg/qd   ============ */
+var FAM={poly:"เอกนาม/พหุนาม",exp:"เอกซ์โพเนนเชียล",log:"ลอการิทึม",trig:"ตรีโกณมิติ",
+ inv:"ตรีโกณมิติผกผัน",hyp:"ไฮเพอร์โบลิก",lin:"u(x) = bx"};
+function mk(c){return{u:c.u,u2:c.u2,dc:c.dc||1,dg:c.dg||null,dd:c.dd||null,qc:c.qc||1,qg:c.qg||null,
+ qd:c.qd||null,sg:c.sg||1,lo:c.lo||0,hi:(c.hi===undefined?INF:c.hi),b:c.b||0,pol:c.pol||null,no1:c.no1||null,
+ dv:c.dv||[],rl:c.rl||[]};}
+function bLead(R,o){
+ var lo=Math.max(2,o.b1),hi=Math.max(Math.max(1,o.b1),o.b2);
+ if(hi<lo)return 1;
+ var pick=R.i(lo-1,hi);
+ return pick<lo?1:pick;
+}
+function bBig(R,o){var lo=Math.max(2,o.b1),hi=Math.max(lo,o.b2);return R.i(lo,hi);}
+function bSm(R,o){var lo=Math.min(Math.max(2,o.b1),9),hi=Math.min(Math.max(lo,o.b2),9);return R.i(lo,hi);}
+var LIN_CACHE={},SHIFT_CACHE={};
+function linCore(b){
+ if(LIN_CACHE[b])return LIN_CACHE[b];
+ return (LIN_CACHE[b]=mk({u:b===1?X:seq(num(b),X),u2:b===1?X2:seq(num(b*b),X2),dc:b,qd:X,b:b,
+  dv:b===1?[]:[nxKd(b,X),nxKp(b,N1)],rl:b===1?["x1"]:["cst","x1"]}));
+}
+function shiftCore(b,c0){
+ var ck=b+"|"+c0;if(SHIFT_CACHE[ck])return SHIFT_CACHE[ck];
+ var bx=b===1?X:seq(num(b),X),u=c0<0?sub(bx,num(-c0)):add(bx,num(c0)),
+  cn=num(Math.abs(c0)),op=c0<0?sub:add;
+ return (SHIFT_CACHE[ck]=mk({u:u,u2:pw(u,N2),dc:b,qc:b,qd:u,b:b,pol:[c0,b],
+  dv:[op(nxD(bx),nxD(cn)),op(num(b),N0)],rl:["sum",b===1?"x1":"kx","con"]}));}
+var EXP_CORE=null,LOG_CORE=null;
+function expCore(){return EXP_CORE||(EXP_CORE=mk({u:EX,u2:E2X,dg:EX,rl:["exp"]}));}
+function logCore(){return LOG_CORE||(LOG_CORE=mk({u:LNX,u2:LNX2,dd:X,qd:mul(X,LNX),rl:["ln"]}));}
+
+var TPL=[
+/* u = bx */
+{f:"lin",v:0,g:function(R,o){return linCore(bLead(R,o));}},
+/* พหุนาม */
+{f:"poly",v:1,g:function(R){var n=R.p([2,3]);
+ return mk({u:pw(X,num(n)),u2:pw(X,num(2*n)),dc:n,dg:n===2?X:X2,qc:n,qd:X,dv:[nxPw(n)],rl:["pow"]});}},
+{f:"poly",v:2,g:function(R,o){var c=R.i(1,9);return shiftCore(bLead(R,o),R.i(0,1)?-c:c);}},
+{f:"poly",v:3,g:function(R,o){var b=bBig(R,o),n=R.p([2,3]),xn=pw(X,num(n));
+ return mk({u:seq(num(b),xn),u2:seq(num(b*b),pw(X,num(2*n))),dc:n*b,dg:n===2?X:X2,qc:n,qd:X,b:b,
+  dv:[nxKd(b,xn),nxKp(b,nxPw(n))],rl:["cst","pow"]});}},
+{f:"poly",v:3,g:function(){var h=frS(N1,N2);
+ return mk({u:sq(X),u2:X,dd:seq(N2,sq(X)),qd:seq(N2,X),
+  dv:[nxD(pw(X,h)),seq(h,pw(X,nd(h.h+"&minus;1",h.t+"-1",{s:1}))),seq(h,pw(X,seq(MN,h)))],rl:["rt","pow"]});}},
+{f:"poly",v:3,g:function(R){var c=R.i(1,6),u=add(X2,num(c));
+ return mk({u:u,u2:pw(u,N2),dc:2,dg:X,qc:2,qg:X,qd:u,lo:c,pol:[c,0,1],
+  dv:[add(nxD(X2),nxD(num(c))),add(nxPw(2),num(0))],rl:["sum","pow","con"]});}},
+/* เอกซ์โพเนนเชียล */
+{f:"exp",v:1,g:function(R){var b=R.i(1,4),e=ex(b);
+ return mk({u:e,u2:ex(2*b),dc:b,dg:e,qc:b,dv:b===1?[]:nxCh(e,nxBx(b),num(b)),rl:b===1?["exp"]:["expc","kx"]});}},
+{f:"exp",v:2,g:function(){var e=ex(1,1);
+ return mk({u:e,u2:ex(2,1),dg:e,sg:-1,dv:nxCh(e,seq(MN,X),par(seq(MN,N1))),rl:["expc","kx"]});}},
+{f:"exp",v:2,g:function(R){var c=R.p([2,3,5]),cx=pw(num(c),X),lc=fn("ln",num(c));
+ return mk({u:cx,u2:pw(num(c),seq(N2,X)),dg:seq(cx,lc),qg:lc,dv:[],rl:["ax"]});}},
+{f:"exp",v:2,g:function(R,o){var b=bBig(R,o);
+ return mk({u:seq(num(b),EX),u2:seq(num(b*b),E2X),dc:b,dg:EX,b:b,dv:[nxKd(b,EX),nxKp(b,EX)],rl:["cst","exp"]});}},
+{f:"exp",v:3,g:function(){
+ return mk({u:EX2,u2:EX2B,dc:2,dg:seq(X,EX2),qc:2,qg:X,lo:1,dv:nxCh(EX2,X2,seq(N2,X)),rl:["expc","pow"]});}},
+{f:"exp",v:3,g:function(R,o){var b=bBig(R,o),e=ex(1,1);
+ return mk({u:seq(num(b),e),u2:seq(num(b*b),ex(2,1)),dc:b,dg:e,sg:-1,b:b,
+  dv:[nxKd(b,e),nxKp(b,seq(e,nxD(seq(MN,X)))),nxKp(b,seq(e,par(seq(MN,N1))))],rl:["cst","expc","kx"]});}},
+/* ลอการิทึม */
+{f:"log",v:1,g:function(){return logCore();}},
+{f:"log",v:2,g:function(R){var b=R.i(2,9),bx=seq(num(b),X),u=fn("ln",bx);
+ return mk({u:u,u2:fn("ln",bx,N2),dd:X,qd:mul(X,u),dv:nxCh(fr(N1,bx),bx,num(b)),rl:["lnc","kx"]});}},
+{f:"log",v:2,g:function(R,o){var b=bBig(R,o);
+ return mk({u:seq(num(b),LNX),u2:seq(num(b*b),LNX2),dc:b,dd:X,qd:mul(X,LNX),b:b,
+  dv:[nxKd(b,LNX),nxKp(b,fr(N1,X))],rl:["cst","ln"]});}},
+{f:"log",v:3,g:function(){var q=add(X2,N1),u=fn("ln",q);
+ return mk({u:u,u2:fn("ln",q,N2),dc:2,dg:X,dd:q,qc:2,qg:X,qd:mul(q,u),
+  dv:nxCh(fr(N1,q),q,seq(N2,X)),rl:["lnc","sum","pow","con"]});}},
+{f:"log",v:3,g:function(){var u=fn("ln",SIN);
+ return mk({u:u,u2:fn("ln",SIN,N2),dg:COS,dd:SIN,qg:COS,qd:mul(SIN,u),dv:nxCh(fr(N1,SIN),SIN,COS),rl:["lnc","sin"]});}},
+/* ตรีโกณมิติ */
+{f:"trig",v:1,g:function(){return mk({u:SIN,u2:SIN2,dg:COS,qg:COS,qd:SIN,hi:1,no1:[1],rl:["sin"]});}},
+{f:"trig",v:1,g:function(){return mk({u:COS,u2:COS2,dg:SIN,qg:SIN,qd:COS,sg:-1,hi:1,no1:[1],rl:["cos"]});}},
+{f:"trig",v:1,g:function(R,o){var b=bBig(R,o);
+ return mk({u:seq(num(b),SIN),u2:seq(num(b*b),SIN2),dc:b,dg:COS,qg:COS,qd:SIN,hi:b,b:b,
+  dv:[nxKd(b,SIN),nxKp(b,COS)],rl:["cst","sin"]});}},
+{f:"trig",v:2,g:function(R,o){var b=bBig(R,o);
+ return mk({u:seq(num(b),COS),u2:seq(num(b*b),COS2),dc:b,dg:SIN,qg:SIN,qd:COS,sg:-1,hi:b,b:b,
+  dv:[nxKd(b,COS),nxKp(b,seq(MN,SIN))],rl:["cst","cos"]});}},
+{f:"trig",v:2,g:function(){return mk({u:TAN,u2:TAN2,dg:SEC2,qg:SEC2,qd:TAN,no1:[2],rl:["tan"]});}},
+{f:"trig",v:2,g:function(R,o){var b=bSm(R,o),bx=seq(num(b),X),s=fn("sin",bx),c=fn("cos",bx);
+ return mk({u:s,u2:fn("sin",bx,N2),dc:b,dg:c,qc:b,qg:c,qd:s,hi:1,no1:[1],dv:nxCh(c,bx,num(b)),rl:["sin","kx"]});}},
+{f:"trig",v:2,g:function(){return mk({u:SEC,u2:SEC2,dg:mul(SEC,TAN),qg:TAN,lo:1,no1:[3],rl:["sec"]});}},
+{f:"trig",v:3,g:function(R,o){var b=bBig(R,o);
+ return mk({u:seq(num(b),SEC),u2:seq(num(b*b),SEC2),dc:b,dg:mul(SEC,TAN),qg:TAN,lo:b,b:b,
+  dv:[nxKd(b,SEC),nxKp(b,mul(SEC,TAN))],rl:["cst","sec"]});}},
+{f:"trig",v:3,g:function(){return mk({u:COT,u2:COT2,dg:CSC2,qg:CSC2,qd:COT,sg:-1,no1:[2],rl:["cot"]});}},
+{f:"trig",v:3,g:function(){return mk({u:CSC,u2:CSC2,dg:mul(CSC,COT),qg:COT,sg:-1,lo:1,no1:[3],rl:["csc"]});}},
+{f:"trig",v:3,g:function(R,o){var b=bBig(R,o);
+ return mk({u:seq(num(b),TAN),u2:seq(num(b*b),TAN2),dc:b,dg:SEC2,qg:SEC2,qd:TAN,b:b,
+  dv:[nxKd(b,TAN),nxKp(b,SEC2)],rl:["cst","tan"]});}},
+/* ตรีโกณมิติผกผัน */
+{f:"inv",v:1,g:function(_,o){var u=ivf("sin",X,o.im),r=sq(sub(N1,X2));
+ return mk({u:u,u2:pw(par(u),N2),dd:r,qd:mul(r,u),hi:P2,rl:["asin"]});}},
+{f:"inv",v:1,g:function(_,o){var u=ivf("tan",X,o.im),q=add(N1,X2);
+ return mk({u:u,u2:pw(par(u),N2),dd:q,qd:mul(q,u),hi:P2,rl:["atan"]});}},
+{f:"inv",v:2,g:function(_,o){var u=ivf("cos",X,o.im),r=sq(sub(N1,X2));
+ return mk({u:u,u2:pw(par(u),N2),dd:r,qd:mul(r,u),sg:-1,hi:PI,rl:["acos"]});}},
+{f:"inv",v:2,g:function(_,o){var u=ivf("cot",X,o.im),q=add(N1,X2);
+ return mk({u:u,u2:pw(par(u),N2),dd:q,qd:mul(q,u),sg:-1,hi:PI,rl:["acot"]});}},
+{f:"inv",v:3,g:function(R,o){var b=bBig(R,o),t=ivf("tan",X,o.im),q=add(N1,X2);
+ return mk({u:seq(num(b),t),u2:seq(num(b*b),pw(par(t),N2)),dc:b,dd:q,qd:mul(q,t),hi:b*P2,b:b,
+  dv:[nxKd(b,t),nxKp(b,fr(N1,q))],rl:["cst","atan"]});}},
+{f:"inv",v:3,g:function(R,o){var b=bSm(R,o),bx=seq(num(b),X),u=ivf("sin",bx,o.im),r=sq(sub(N1,seq(num(b*b),X2)));
+ return mk({u:u,u2:pw(par(u),N2),dc:b,dd:r,qc:b,qd:mul(r,u),hi:P2,
+  dv:nxCh(fr(N1,sq(sub(N1,pw(bx,N2)))),bx,num(b)),rl:["asin","kx"]});}},
+/* ไฮเพอร์โบลิก */
+{f:"hyp",v:1,g:function(){return mk({u:SH,u2:SH2,dg:CH,qg:CH,qd:SH,rl:["sinh"]});}},
+{f:"hyp",v:1,g:function(){return mk({u:CH,u2:CH2,dg:SH,qg:SH,qd:CH,lo:1,no1:[3],rl:["cosh"]});}},
+{f:"hyp",v:2,g:function(){return mk({u:TH,u2:TH2,dg:SCH2,qg:SCH2,qd:TH,hi:1,rl:["tanh"]});}},
+{f:"hyp",v:2,g:function(R,o){var b=bBig(R,o);
+ return mk({u:seq(num(b),SH),u2:seq(num(b*b),SH2),dc:b,dg:CH,qg:CH,qd:SH,b:b,dv:[nxKd(b,SH),nxKp(b,CH)],rl:["cst","sinh"]});}},
+{f:"hyp",v:2,g:function(R,o){var b=bBig(R,o);
+ return mk({u:seq(num(b),CH),u2:seq(num(b*b),CH2),dc:b,dg:SH,qg:SH,qd:CH,lo:b,b:b,dv:[nxKd(b,CH),nxKp(b,SH)],rl:["cst","cosh"]});}},
+{f:"hyp",v:2,g:function(R,o){var b=bSm(R,o),bx=seq(num(b),X),s=fn("sinh",bx),c=fn("cosh",bx);
+ return mk({u:s,u2:fn("sinh",bx,N2),dc:b,dg:c,qc:b,qg:c,qd:s,dv:nxCh(c,bx,num(b)),rl:["sinh","kx"]});}},
+{f:"hyp",v:3,g:function(){return mk({u:CTH,u2:CTH2,dg:CCH2,qg:CCH2,qd:CTH,sg:-1,lo:1,rl:["coth"]});}},
+{f:"hyp",v:3,g:function(){return mk({u:SCH,u2:SCH2,dg:mul(SCH,TH),qg:TH,sg:-1,hi:1,rl:["sech"]});}},
+{f:"hyp",v:3,g:function(R,o){var b=bBig(R,o);
+ return mk({u:seq(num(b),TH),u2:seq(num(b*b),TH2),dc:b,dg:SCH2,qg:SCH2,qd:TH,hi:b,b:b,dv:[nxKd(b,TH),nxKp(b,SCH2)],rl:["cst","tanh"]});}}
+];
+
+/* ============ 6. เงื่อนไข a : ห.ร.ม.(a,b)=1 + โดเมน + ตัดกรณีลดรูปเป็นค่าคงที่ ============ */
+function lvOK(v,s){if(v===0||s===0)return true;return s===1?v===1:(s===2?v<=2:v>=2);}
+var ALIST_CACHE={},APICK_CACHE={};
+function aList(c,f,o){
+ var ck=f+"|"+o.a1+"|"+o.a2+"|"+c.b+"|"+c.lo+"|"+c.hi+"|"+(c.no1?c.no1.join(""):"");
+ var r=ALIST_CACHE[ck],a;
+ if(r)return r;
+ r=[];
+ for(a=o.a1;a<=o.a2;a++){
+  if(c.b>1&&gcd(a,c.b)!==1)continue;
+  if(a===1&&c.no1&&c.no1.indexOf(f)>=0)continue;
+  if(f===1&&!(a>c.lo+1e-9))continue;
+  if(f===3&&!(a<c.hi-1e-9))continue;
+  r.push(a);}
+ return (ALIST_CACHE[ck]=r);}
+function aPick(R,o,b){
+ if(b<=1)return o.a1<=o.a2?R.i(o.a1,o.a2):0;
+ var ck=o.a1+"|"+o.a2+"|"+b,L=APICK_CACHE[ck],a;
+ if(!L){
+  L=[];for(a=o.a1;a<=o.a2;a++){if(gcd(a,b)===1)L.push(a);}
+  APICK_CACHE[ck]=L;
+ }
+ return L.length?R.p(L):0;
+}
+function kPick(R,o){return o.k1?R.i(2,9):1;}
+
+/* ============ 7. ส่วนประกอบที่ใช้ร่วม ============ */
+function dens(c,f,a){var a2=a*a,A2=num(a2),qExp,useExp=false,u2p;
+ qExp=(f===1)?sub(A2,c.u2):(f===2)?add(c.u2,A2):sub(c.u2,A2);
+ if(c.pol&&polNZ(c.pol)>1){u2p=polMul(c.pol,c.pol);
+  qExp=polNode(f===1?polAddC(polNeg(u2p),a2):polAddC(u2p,f===2?a2:-a2));useExp=true;}
+ return{qExp:qExp,useExp:useExp};}
+function arcNode(f,uu,a,o){var inner=(a===1)?par(uu):par(fr(uu,num(a)));
+ return ivf(f===1?"sin":f===2?"tan":"sec",inner,o.im);}
+
+/* ============ 8. โจทย์ไม่จำกัดเขต (พร้อม On-Demand Lazy Solution Builder) ============ */
+function mkInd(c,f,a,o,fam,k){
+ var D=dens(c,f,a),q3=(f===3),cf=q3?c.qc:c.dc,g=q3?c.qg:c.dg,gd=q3?c.qd:c.dd,
+  den=(f===2)?mul(gd,D.qExp):mul(gd,sq(D.qExp)),
+  integ=seq(IG,fr(numer(k,g),den),DXS),
+  c0=rat(c.sg*k,cf),ct=(f===1)?c0:rat(c0.n,c0.d*a),
+  arcX=arcNode(f,c.u,a,o),
+  ans=seq(cnode(ct.n,ct.d,0),arcX,PLC);
+ return{kind:"ind",f:f,fam:fam,a:a,u:c.u,integ:integ,ans:ans,key:"I"+integ.t,ak:null,
+  nx:null,_mkNx:function(){
+   var c0n=cnode(c0.n,c0.d,0),an=(f===1)?null:fr(N1,num(a)),
+    arcU=arcNode(f,U,a,o),
+    arcUraw=ivf(f===1?"sin":f===2?"tan":"sec",par(fr(U,num(a))),o.im),
+    arcXraw=ivf(f===1?"sin":f===2?"tan":"sec",par(fr(X,num(a))),o.im),
+    isUx=(c.u.t==="x"),cfU=(f===3&&c.b>1&&c.dc===c.b*c.qc)?c.qc:c.dc,
+    nk=cnode(k,1,0),nco=nxCp(c.sg,cfU),duT=nxDuTerm(c.sg,cfU),baseSq=seq(IG,fr(N1,nxBaseU(f,a)),DU),
+    nC=isUx?[
+     seq(nk,IG,fr(N1,nxRad(f,c,a)),DXS),
+     seq(nxPr(c0n,an),arcXraw,PLC),
+     ans
+    ]:[
+     nxMul3Step(f,c,a,nk,IG),
+     seq(nk,IG,fr(N1,nxRad(f,c,a)),nxGxFull(c,f)),
+     seq(nk,IG,fr(N1,nxUr(f,a)),duT),
+     (nk&&nco)?seq(nk,nco,baseSq):null,
+     seq(c0n,baseSq),
+     seq(nxPr(c0n,an),arcUraw,PLC),
+     seq(cnode(ct.n,ct.d,0),arcU,PLC),
+     ans
+    ];
+   var rItems=nxRList(o,c,f,a,D,0,!!(nk||nco),fam);
+   return{u:nxU(c,f),b:"",k:MJ(nxAln(nxChain(integ,nC)),1),kBreak:MJ(nxAln(nxChain(null,[integ].concat(nC))),1),
+    a:MJ(seq(NXTHF,integ,EQ,ans),1),r:rItems.join("")};
+  }};}
+
+/* ============ 9. โจทย์จำกัดเขต (พร้อม Pre-Cached Trig Points + Lazy Solution Builder) ============ */
+var TB={
+ 1:[{n:-1,d:2,s:3,an:-1,ad:3},{n:-1,d:2,s:2,an:-1,ad:4},{n:-1,d:2,s:1,an:-1,ad:6},{n:0,d:1,s:1,an:0,ad:1},
+    {n:1,d:2,s:1,an:1,ad:6},{n:1,d:2,s:2,an:1,ad:4},{n:1,d:2,s:3,an:1,ad:3}],
+ 2:[{n:-1,d:1,s:3,an:-1,ad:3},{n:-1,d:1,s:1,an:-1,ad:4},{n:-1,d:3,s:3,an:-1,ad:6},{n:0,d:1,s:1,an:0,ad:1},
+    {n:1,d:3,s:3,an:1,ad:6},{n:1,d:1,s:1,an:1,ad:4},{n:1,d:1,s:3,an:1,ad:3}],
+ 3:[{n:2,d:3,s:3,an:1,ad:6},{n:1,d:1,s:2,an:1,ad:4},{n:2,d:1,s:1,an:1,ad:3}]};
+function findT(f,n,d,s){var L=TB[f],i,g;
+ if(n===0){for(i=0;i<L.length;i++)if(L[i].n===0)return L[i];return null;}
+ g=gcd(n,d);n=Math.round(n/g);d=Math.round(d/g);if(d<0){n=-n;d=-d;}
+ for(i=0;i<L.length;i++)if(L[i].n===n&&L[i].d===d&&L[i].s===s)return L[i];
+ return null;}
+var TRV={
+ sin:{ok:[1,2],core:function(){return mk({u:SIN,u2:SIN2,dg:COS,qg:COS,qd:SIN,hi:1,no1:[1],rl:["sin"]});},
+  pts:[[-1,2,-1,1,1],[-1,3,-1,2,3],[-1,4,-1,2,2],[-1,6,-1,2,1],[0,1,0,1,1],[1,6,1,2,1],[1,4,1,2,2],[1,3,1,2,3],[1,2,1,1,1]]},
+ cos:{ok:[1,2],core:function(){return mk({u:COS,u2:COS2,dg:SIN,qg:SIN,qd:COS,sg:-1,hi:1,no1:[1],rl:["cos"]});},
+  pts:[[0,1,1,1,1],[1,6,1,2,3],[1,4,1,2,2],[1,3,1,2,1],[1,2,0,1,1],[2,3,-1,2,1],[3,4,-1,2,2],[5,6,-1,2,3],[1,1,-1,1,1]]},
+ tan:{ok:[1,2],core:function(){return mk({u:TAN,u2:TAN2,dg:SEC2,qg:SEC2,qd:TAN,no1:[2],rl:["tan"]});},
+  pts:[[-1,3,-1,1,3],[-1,4,-1,1,1],[-1,6,-1,3,3],[0,1,0,1,1],[1,6,1,3,3],[1,4,1,1,1],[1,3,1,1,3]]}};
+var TRV_CACHE={};
+function trigPts(name,v,f,a){
+ var ck=name+"|"+f+"|"+a;
+ if(TRV_CACHE[ck])return TRV_CACHE[ck];
+ var r=[],i,p,T;
+ for(i=0;i<v.pts.length;i++){p=v.pts[i];T=findT(f,p[2],p[3]*a,p[4]);if(!T)continue;
+  r.push({t:T,xn:p[0],xd:p[1],un:p[2],ud:p[3],us:p[4],u:ratNode(p[2],p[3],p[4],0),x:piNode(p[0],p[1],1),xv:p[0]/p[1]});}
+ return (TRV_CACHE[ck]=r);
+}
+function trigPick(R,o,f){var names=["sin","cos","tan"],C=[],i,a,nm,v,c,P;
+ for(i=0;i<names.length;i++){nm=names[i];v=TRV[nm];if(v.ok.indexOf(f)<0)continue;
+  c=v._c||(v._c=v.core());
+  for(a=o.a1;a<=o.a2;a++){if(a===1&&c.no1&&c.no1.indexOf(f)>=0)continue;
+   P=trigPts(nm,v,f,a);if(P.length>=2)C.push({c:c,a:a,P:P});}}
+ return C.length?R.p(C):null;}
+function uPt(t,a){return{t:t,un:a*t.n,ud:t.d,us:t.s,u:ratNode(a*t.n,t.d,t.s,0)};}
+function pickPair(R,P){if(!P||P.length<2)return null;
+ var i=R.i(0,P.length-1),j=R.i(0,P.length-1),g=0;
+ while(j===i&&g++<30)j=R.i(0,P.length-1);
+ if(i===j)return null;
+ return P[i].xv<P[j].xv?[P[i],P[j]]:[P[j],P[i]];}
+var DEFOK={lin:[1,2,3],poly:[1,2],exp:[1,2,3],log:[1,2],trig:[1,2]},DEF_PTS_CACHE={};
+function defOK(fam,f){return !!(DEFOK[fam]&&DEFOK[fam].indexOf(f)>=0);}
+function defSpec(R,o,f,fam){
+ var L=TB[f],P,i,t,b,a,c,m,pt,pr,ch,ck;
+ if(!defOK(fam,f))return null;
+ if(fam==="lin"){b=bLead(R,o);a=aPick(R,o,b);if(!a)return null;c=linCore(b);
+  ck="L|"+f+"|"+a+"|"+b;P=DEF_PTS_CACHE[ck];
+  if(!P){P=[];for(i=0;i<L.length;i++){t=L[i];pt=uPt(t,a);
+   pt.x=ratNode(a*t.n,b*t.d,t.s,1);pt.xv=a*tval(t)/b;P.push(pt);}DEF_PTS_CACHE[ck]=P;}}
+ else if(fam==="poly"){b=bLead(R,o);a=aPick(R,o,b);if(!a)return null;
+  m=R.i(1,9)*(R.i(0,1)?-1:1);c=shiftCore(b,m);
+  ck="P|"+f+"|"+a+"|"+b+"|"+m;P=DEF_PTS_CACHE[ck];
+  if(!P){P=[];for(i=0;i<L.length;i++){t=L[i];if(t.s!==1)continue;pt=uPt(t,a);
+   pt.x=ratNode(a*t.n-m*t.d,b*t.d,1,1);pt.xv=(a*t.n/t.d-m)/b;P.push(pt);}DEF_PTS_CACHE[ck]=P;}}
+ else if(fam==="exp"){a=aPick(R,o,0);if(!a)return null;c=expCore();
+  ck="E|"+f+"|"+a;P=DEF_PTS_CACHE[ck];
+  if(!P){P=[];for(i=0;i<L.length;i++){t=L[i];if(tval(t)<=0)continue;pt=uPt(t,a);
+   pt.x=lnRat(a*t.n,t.d,t.s);pt.xv=Math.log(a*tval(t));P.push(pt);}DEF_PTS_CACHE[ck]=P;}}
+ else if(fam==="log"){a=aPick(R,o,0);if(!a)return null;c=logCore();
+  ck="G|"+f+"|"+a;P=DEF_PTS_CACHE[ck];
+  if(!P){P=[];for(i=0;i<L.length;i++){t=L[i];if(t.s!==1)continue;pt=uPt(t,a);
+   pt.x=expRat(a*t.n,t.d);pt.xv=Math.exp(a*t.n/t.d);P.push(pt);}DEF_PTS_CACHE[ck]=P;}}
+ else if(fam==="trig"){ch=trigPick(R,o,f);if(!ch)return null;c=ch.c;a=ch.a;P=ch.P;}
+ pr=pickPair(R,P);if(!pr)return null;
+ return{f:f,fam:fam,a:a,c:c,p1:pr[0],p2:pr[1]};}
+function mkDef(R,o,sp,ST){
+ var c=sp.c,f=sp.f,a=sp.a,ptLo=sp.p1,ptHi=sp.p2,D=dens(c,f,a),q3=(f===3),
+  cf=q3?c.qc:c.dc,g=q3?c.qg:c.dg,gd=q3?c.qd:c.dd,
+  dth=rat(ptHi.t.an*ptLo.t.ad-ptLo.t.an*ptHi.t.ad,ptLo.t.ad*ptHi.t.ad),
+  isI=!!o.iAns,r0,L,j,v,vv,kk=0,valN=0,valD=1,ak,
+  den,integ,c0,ct,ansN;
+ if(dth.n===0)return null;
+ r0=rat(c.sg*dth.n,cf*dth.d*(f===1?1:a));
+ if(r0.n===0)return null;
+ var pDiv=1,piScale=null,numK;
+ if(isI){
+  if(r0.d>100)return null;
+  if(o.k1){
+   L=shuf(R,[2,3,4,5,6,7,8,9]);
+   for(j=0;j<L.length;j++){
+    if(L[j]*r0.d>100)continue;
+    v=r0.n*L[j];
+    if(!kk){kk=L[j];pDiv=r0.d;valN=v;}
+    if(!ST||!ST.ans["I"+v]){kk=L[j];pDiv=r0.d;valN=v;break;}}
+   if(!kk)return null;
+  }else{
+   kk=1;pDiv=r0.d;valN=r0.n;
+  }
+  valD=1;ak="I"+valN;
+  piScale=PIS;
+ }else{
+  L=o.k1?shuf(R,[2,3,4,5,6,7,8,9]):[1];
+  for(j=0;j<L.length;j++){
+   vv=rat(L[j]*r0.n,r0.d);
+   if(!kk){kk=L[j];valN=vv.n;valD=vv.d;}
+   if(!ST||!ST.ans[vv.n+"/"+vv.d]){kk=L[j];valN=vv.n;valD=vv.d;break;}}
+  ak=valN+"/"+valD;
+ }
+ numK=kk*pDiv;
+ if(numK>100)return null;
+ den=(f===2)?mul(piScale,gd,D.qExp):mul(piScale,gd,sq(D.qExp));
+ integ=seq(igb(ptLo.x,ptHi.x),fr(numer(numK,g),den),DXS);
+ c0=rat(c.sg*numK,cf);ct=(f===1)?c0:rat(c0.n,c0.d*a);
+ ansN=isI?sgnum(valN):piNode(valN,valD,0);
+ return{kind:"def",f:f,fam:sp.fam,a:a,u:c.u,integ:integ,ans:ansN,key:"D"+integ.t,ak:ak,
+  nx:null,_mkNx:function(){
+   var c0n=cnode(c0.n,c0.d,isI),ctn=cnode(ct.n,ct.d,isI),
+    arcU=arcNode(f,U,a,o),iv=(f===1)?"sin":(f===2)?"tan":"sec",
+    arcT=function(t){return ivf(iv,par(ratNode(t.n,t.d,t.s,0)),o.im);},
+    arcSubP=function(P){
+     if(a===1)return ivf(iv,par(P.u),o.im);
+     var uSmall=ratNode(P.un,P.ud,P.us,1);
+     return ivf(iv,par(fr(uSmall,num(a))),o.im);
+    },
+    dthN=piNode(dth.n,dth.d,0);
+   if(dth.n<0)dthN=par(dthN);
+   var wCtn=function(e){return ctn?seq(ctn,par(e)):e;};
+   var arcMidP=function(P){
+    if(a===1||P.ud===1||P.un===0)return arcT(P.t);
+    var topNode=ratNode(P.un,1,P.us,0),botNode=seq(num(P.ud),CDOT,num(a)),
+     frNode=(P.un<0)?seq(MN,fr(ratNode(-P.un,1,P.us,0),botNode)):fr(topNode,botNode);
+    return ivf(iv,par(frNode),o.im);
+   };
+   var hasMidP=(a>1&&((ptHi.ud>1&&ptHi.un!==0)||(ptLo.ud>1&&ptLo.un!==0)));
+   var arcUnratT=function(t){
+    if(f!==1&&t.s>1&&t.d===t.s){
+     var absN=Math.abs(t.n),frU=fr(num(absN),sq(num(t.s))),argU=(t.n<0)?seq(MN,frU):frU;
+     return ivf(iv,par(argU),o.im);
+    }
+    return arcT(t);
+   };
+   var hasUnrat=(f!==1&&((ptHi.t.s>1&&ptHi.t.d===ptHi.t.s)||(ptLo.t.s>1&&ptLo.t.d===ptLo.t.s)));
+   var an2=ptHi.t.an,ad2=ptHi.t.ad,an1=ptLo.t.an,ad1=ptLo.t.ad,
+    angOpenStep=null,angLcmStep=null,angSumRawStep=null,mulCancelStep=null;
+   if(an1<0&&an2!==0){
+    angOpenStep=wCtn(add(piNode(an2,ad2,0),piNode(-an1,ad1,0)));
+   }
+   if(an2!==0&&an1!==0){
+    var lcmD=Math.round((ad1*ad2)/gcd(ad1,ad2)),
+     mHi=an2*Math.round(lcmD/ad2),mLo=(-an1)*Math.round(lcmD/ad1),
+     tHi=(mHi===1)?PIS:(mHi===-1)?seq(MN,PIS):seq(sgnum(mHi),PIS),
+     tLoAbs=(Math.abs(mLo)===1)?PIS:seq(num(Math.abs(mLo)),PIS),
+     numComb=(mLo>=0)?add(tHi,tLoAbs):sub(tHi,tLoAbs);
+    angLcmStep=wCtn(fr(numComb,num(lcmD)));
+    var sumM=mHi+mLo,absSum=Math.abs(sumM);
+    if(sumM!==0&&gcd(absSum,lcmD)>1){
+     var sumTop=(absSum===1)?PIS:seq(num(absSum),PIS),
+      sumFr=fr(sumTop,num(lcmD)),
+      sumNode=(sumM<0)?seq(MN,sumFr):sumFr;
+     angSumRawStep=wCtn(sumNode);
+    }
+   }
+   if(ctn&&ctn!==MN){
+    var A0=Math.abs(ct.n),B0=ct.d,C0=Math.abs(dth.n),D0=dth.d,negTot=(ct.n*dth.n<0),
+     g1=gcd(A0,D0),g2=gcd(C0,B0),
+     A1=Math.round(A0/g1),D1=Math.round(D0/g1),
+     C1=Math.round(C0/g2),B1=Math.round(B0/g2);
+    if(isI){
+     if(g1>1&&C1>1&&B1===1&&D1===1){
+      var prodInt=seq(num(A1),CDOT,num(C1));
+      mulCancelStep=negTot?seq(MN,prodInt):prodInt;
+     }else if((g1>1||g2>1)&&(A1>1||B1>1)&&(C1>1||D1>1)){
+      var fL=(B1===1)?num(A1):fr(num(A1),num(B1)),
+       fR=(D1===1)?num(C1):fr(num(C1),num(D1)),
+       prodFr=seq(fL,CDOT,fR);
+      mulCancelStep=negTot?seq(MN,prodFr):prodFr;
+     }else if(B0*D0>1&&C0===1){
+      var fDiv=fr(num(A0),num(B0*D0));
+      mulCancelStep=negTot?seq(MN,fDiv):fDiv;
+     }
+    }else if(g1>1||g2>1){
+     var fLp=(B1===1)?num(A1):fr(num(A1),num(B1)),
+      cTop=(C1===1)?PIS:seq(num(C1),PIS),
+      fRp=(D1===1)?cTop:fr(cTop,num(D1));
+     if(A1===1&&B1===1)mulCancelStep=negTot?seq(MN,fRp):fRp;
+     else{
+      var prodPi=seq(fLp,CDOT,fRp);
+      mulCancelStep=negTot?seq(MN,prodPi):prodPi;
+     }
+    }
+   }
+   var isUx=(c.u.t==="x"),cfU=(f===3&&c.b>1&&c.dc===c.b*c.qc)?c.qc:c.dc,
+    nk=cnode(numK,1,isI?1:0),nco=nxCp(c.sg,cfU),duT=nxDuTerm(c.sg,cfU),nI=igb(ptLo.u,ptHi.u),nBSq=fr(N1,nxBaseU(f,a)),
+    uFormSq=seq(c0n,nI,nBSq,DU),
+    nA=(f===1)?null:fr(N1,num(a)),
+    arcRawDef=ivf(iv,par(fr(isUx?X:U,num(a))),o.im),
+    nBrRaw=bar(arcRawDef,ptLo.u,ptHi.u),
+    nBr=bar(isUx?arcNode(f,X,a,o):arcU,ptLo.u,ptHi.u),nV1=piNode(ptLo.t.an,ptLo.t.ad,0),
+    subRawStep=(a>1)?wCtn(seq(arcSubP(ptHi),MIN,arcSubP(ptLo))):null,
+    subMidStep=hasMidP?wCtn(seq(arcMidP(ptHi),MIN,arcMidP(ptLo))):null,
+    subUnratStep=hasUnrat?wCtn(seq(arcUnratT(ptHi.t),MIN,arcUnratT(ptLo.t))):null,
+    nC;
+   if(ptLo.t.an<0)nV1=par(nV1);
+   nC=isUx?[
+    seq(nk,igb(ptLo.x,ptHi.x),fr(N1,nxRad(f,c,a)),DXS),
+    seq(nxPr(c0n,nA),nBrRaw),
+    seq(ctn,nBr),
+    subRawStep,
+    subMidStep,
+    wCtn(seq(arcT(ptHi.t),MIN,arcT(ptLo.t))),
+    subUnratStep,
+    wCtn(seq(piNode(ptHi.t.an,ptHi.t.ad,0),MIN,nV1)),
+    angOpenStep,
+    angLcmStep,
+    angSumRawStep,
+    !ctn?piNode(dth.n,dth.d,0):(ctn===MN?seq(MN,dthN):seq(ctn,CDOT,dthN)),
+    mulCancelStep,
+    ansN
+   ]:[
+    nxMul3Step(f,c,a,nk,igb(ptLo.x,ptHi.x)),
+    seq(nk,igb(ptLo.x,ptHi.x),fr(N1,nxRad(f,c,a)),nxGxFull(c,f)),
+    seq(nk,nI,fr(N1,nxUr(f,a)),duT),
+    (nk&&nco)?seq(nk,nco,nI,nBSq,DU):null,
+    uFormSq,
+    seq(nxPr(c0n,nA),nBrRaw),
+    seq(ctn,nBr),
+    subRawStep,
+    subMidStep,
+    wCtn(seq(arcT(ptHi.t),MIN,arcT(ptLo.t))),
+    subUnratStep,
+    wCtn(seq(piNode(ptHi.t.an,ptHi.t.ad,0),MIN,nV1)),
+    angOpenStep,
+    angLcmStep,
+    angSumRawStep,
+    !ctn?piNode(dth.n,dth.d,0):(ctn===MN?seq(MN,dthN):seq(ctn,CDOT,dthN)),
+    mulCancelStep,
+    ansN];
+   var rItems=nxRList(o,c,f,a,D,1,!!(nk||nco),sp.fam);
+   return{u:nxU(c,f),b:nxBd(c,ptLo,ptHi),k:MJ(nxAln(nxChain(integ,nC)),1),kBreak:MJ(nxAln(nxChain(null,[integ].concat(nC))),1),
+    a:MJ(seq(NXTHF,integ,EQ,ansN),1),r:rItems.join("")};
+  }};}
+function getNx(p){
+ if(!p.nx&&p._mkNx){p.nx=p._mkNx();p._mkNx=null;}
+ return p.nx;
+}
+
+/* ============ 10. ตัวสร้าง : กระจายสูตร/ชนิด u ให้เท่ากัน + ไม่ซ้ำ (พร้อม Pool Cache) ============ */
+var GOT=false,POOL_CACHE={};
+function pool(o,fam){
+ var ck=fam+"|"+o.lvl;
+ if(POOL_CACHE[ck])return POOL_CACHE[ck];
+ var r=[],i;
+ for(i=0;i<TPL.length;i++)if(TPL[i].f===fam&&lvOK(TPL[i].v,o.lvl))r.push(TPL[i]);
+ return (POOL_CACHE[ck]=r);
+}
+function genInd(R,o,f,fam,ST,strict){var P=pool(o,fam),k,t,c,as,p,N=strict?40:30;
+ GOT=false;if(!P.length)return null;
+ for(k=0;k<N;k++){t=R.p(P);
+  try{c=(t.g.length===0)?(t._c||(t._c=t.g())):t.g(R,o);}catch(e){continue;}
+  as=aList(c,f,o);if(!as.length)continue;
+  p=mkInd(c,f,R.p(as),o,fam,kPick(R,o));GOT=true;
+  if(strict&&ST&&ST.keys[p.key])continue;
+  return p;}
+ return null;}
+function genDef(R,o,f,fam,ST,strict){var k,sp,p,N=strict?40:30;
+ GOT=false;if(!defOK(fam,f))return null;
+ for(k=0;k<N;k++){
+  try{sp=defSpec(R,o,f,fam);}catch(e){sp=null;}
+  if(!sp)continue;
+  p=mkDef(R,o,sp,ST);if(!p)continue;GOT=true;
+  if(strict&&ST&&(ST.keys[p.key]||ST.ans[p.ak]))continue;
+  return p;}
+ return null;}
+function genCombo(R,o,f,fam,ST,strict){
+ return o.mode==="def"?genDef(R,o,f,fam,ST,strict):genInd(R,o,f,fam,ST,strict);}
+function combos(o){var L=[],i,j,F=o.fx,AF=["lin","poly","exp","log","trig"];
+ for(i=0;i<F.length;i++)for(j=0;j<o.fam.length;j++)
+  if(o.mode!=="def"||defOK(o.fam[j],F[i]))L.push({f:F[i],fam:o.fam[j]});
+ if(!L.length&&o.mode==="def"){
+  for(i=0;i<F.length;i++)for(j=0;j<AF.length;j++)if(defOK(AF[j],F[i]))L.push({f:F[i],fam:AF[j]});}
+ return L;}
+function newST(){return{keys:{},ans:{}};}
+function addST(ST,p){ST.keys[p.key]=1;if(p.ak)ST.ans[p.ak]=1;}
+function bump(cnt,p){var k=p.f+"|"+p.fam;
+ cnt.p[k]=(cnt.p[k]||0)+1;cnt.f[p.f]=(cnt.f[p.f]||0)+1;cnt.m[p.fam]=(cnt.m[p.fam]||0)+1;}
+function rankCombos(R,CL,cnt,bad){var r=[],j,c,k;
+ for(j=0;j<CL.length;j++){c=CL[j];k=c.f+"|"+c.fam;if(bad&&bad[k])continue;
+  r.push({c:c,s:(cnt.p[k]||0)*1000+(cnt.f[c.f]||0)*10+(cnt.m[c.fam]||0)*10+R.r()*5});}
+ r.sort(function(x,y){return x.s-y.s;});
+ return r;}
+function genAll(o){
+ var R=RNG(o.seed),out=[],ST=newST(),cnt={p:{},f:{},m:{}},bad={},CL,rk,i,j,p,c;
+ if(!o.fam.length)return out;
+ CL=combos(o);if(!CL.length)return out;
+ for(i=0;i<o.cnt;i++){
+  p=null;
+  rk=rankCombos(R,CL,cnt,bad);
+  for(j=0;j<rk.length&&!p;j++){c=rk[j].c;p=genCombo(R,o,c.f,c.fam,ST,true);
+   if(!p&&!GOT)bad[c.f+"|"+c.fam]=1;}
+  if(!p){rk=rankCombos(R,CL,cnt,bad);
+   for(j=0;j<rk.length&&!p;j++){c=rk[j].c;p=genCombo(R,o,c.f,c.fam,ST,false);
+    if(!p)bad[c.f+"|"+c.fam]=1;}}
+  if(!p)break;
+  addST(ST,p);bump(cnt,p);out.push(p);}
+ return out;}
+
+/* ============ 11. ใบงาน (พร้อม Lazy Solution DOM Injection) ============ */
+var CR=["Copyright 2026 Assoc. Prof. Phayap Katchang, Ph.D., RMUTL Tak. All rights reserved.",
+ "Prompt : รศ.ดร.พายัพ เกตุชั่ง มทร.ล้านนา ตาก","AI Code Generator : Claude Opus 5.5"];
+var FOLD=false,REF_NODES={};
+function refBox(o){
+ var im=o.im||"pow",rn=REF_NODES[im];
+ if(!rn){
+  rn=REF_NODES[im]=[
+   dsp(seq(F1N,EQ,ivf("sin",UA_PAR,im),PLC)),
+   dsp(seq(F2N,EQ,fr(N1,AV),ivf("tan",UA_PAR,im),PLC)),
+   dsp(seq(F3N,EQ,fr(N1,AV),ivf("sec",UA_PAR,im),PLC))
+  ];
+ }
+ return '<div class="sh-ref'+(FOLD?" fold":"")+'" id="refbox"><div class="rh">'+
+  '<button type="button" class="mini" id="refTgl">'+(FOLD?"แสดงสูตร":"ซ่อนสูตร")+'</button></div><div class="rb">'+
+  '<div class="rf"><b>1.</b>'+MJ(rn[0])+'</div><div class="rf"><b>2.</b>'+MJ(rn[1])+'</div>'+
+  '<div class="rf"><b>3.</b>'+MJ(rn[2])+'</div></div></div>';}
+var U_TTL_CACHE=null,B_TTL_CACHE=null;
+function solHTML(p,o){
+ if(!U_TTL_CACHE){
+  U_TTL_CACHE="กำหนด "+MJ(dsp(U))+" และหา "+MJ(dsp(DUP));
+  B_TTL_CACHE="แทนค่า "+MJ(dsp(U))+" (เปลี่ยนขอบเขต)";
+ }
+ var x=getNx(p),n=0,sU,sB,sK,sA,sF,fNum,
+  kBody='<div class="sx-kbody" data-kbrk="'+esc(x.kBreak||x.k)+'">'+x.k+'</div>';
+ sU=x.u?nxSec("sx-u",++n,U_TTL_CACHE,x.u):"";
+ sB=x.b?nxSec("sx-v",++n,B_TTL_CACHE,x.b):"";
+ sK=nxSec("sx-k",++n,"คำนวณปริพันธ์",kBody);
+ sA=nxSec("sx-a",++n,"คำตอบ",x.a);
+ fNum=++n;
+ sF=nxSec("sx-f",fNum,"สูตรและสมบัติที่ใช้",x.r);
+ return (o&&o.col===2)?'<div class="sx sx1">'+sU+sB+sK+sA+sF+"</div>":
+  '<div class="sx sx2" data-fnum="'+fNum+'"><div class="sx-cl">'+sU+sB+sF+'</div><div class="sx-cr">'+sK+sA+"</div></div>";
+}
+function ensureSolDOM(i){
+ var s=$("s"+i);
+ if(s&&!s.firstChild&&PROB[i]){
+  s.innerHTML=solHTML(PROB[i],OPT);
+ }
+ return s;
+}
+function ensureAllSolDOM(){
+ for(var i=0;i<PROB.length;i++)ensureSolDOM(i);
+}
+function itemHTML(p,i,o,open){
+ return '<span class="qtag"'+(o.stg?"":' style="display:none"')+'>สูตร '+p.f+" &middot; "+FAM[p.fam]+(p.kind==="def"?" &middot; จำกัดเขต":"")+"</span>"+
+  MJ(p.integ,1)+
+  '<div class="qhint"'+(o.shn?"":' style="display:none"')+'>คำใบ้ : ให้ '+MJ(dsp(seq(U,EQ,p.u)))+" , "+MJ(dsp(seq(AV,EQ,num(p.a))))+"</div>"+
+  (o.wsp>0?'<div class="qwork" style="height:'+o.wsp+'mm"></div>':"")+
+  '<div class="qbtns"><button type="button" class="rr" data-act="re" data-i="'+i+'">สุ่มข้อนี้ใหม่</button>'+
+  '<button type="button" class="sv" data-act="sol" data-i="'+i+'">'+(open?"ซ่อนเฉลย":"ดูเฉลย")+'</button></div>'+
+  '<div class="sol'+(open?" show":"")+'" id="s'+i+'">'+(open?solHTML(p,o):"")+"</div>";}
+var FOOT_HTML='<div class="sh-foot crline"><span>'+esc(CR[0])+'</span><span>'+esc(CR[1])+'</span><span>'+esc(CR[2])+"</span></div>";
+function sheetHTML(o,ps,open){
+ var h='<div class="sheet">',stuHide=o.sStu?"":' style="display:none"',i,rb;
+ h+='<div class="sh-head"'+(o.sTtl||o.sInf?"":' style="display:none"')+'>'+
+  '<div class="sh-ttl"'+(o.sTtl?"":' style="display:none"')+'><span class="tt">การหาค่าปริพันธ์ของสูตร</span>'+trioHTML()+'</div>'+
+  '<div class="sh-sub"'+(o.sInf?"":' style="display:none"')+'><span>อาจารย์ : '+esc(o.tch)+'</span><span>วิชา : '+esc(o.crs)+'</span></div></div>';
+ h+='<div class="sh-stu"'+stuHide+'><span class="fd" style="flex:3">ชื่อ&ndash;สกุล<i></i></span>'+
+  '<span class="fd" style="flex:1">เลขที่<i></i></span><span class="fd" style="flex:1">ชั้นปีที่<i></i></span></div>'+
+  '<div class="sh-stu"'+stuHide+'><span class="fd" style="flex:2">คณะ<i></i></span>'+
+  '<span class="fd" style="flex:2">สาขาวิชา<i></i></span><span class="fd" style="flex:1">sec<i></i></span></div>';
+ h+='<div class="sh-ins"><b>คำชี้แจง :</b> จงหาค่าปริพันธ์ต่อไปนี้</div>';
+ rb=refBox(o);
+ h+=o.srf?rb:rb.replace('id="refbox"','id="refbox" style="display:none"');
+ if(!o.fam.length)h+='<p class="nores">กรุณาเลือกชนิดของฟังก์ชัน u(x) อย่างน้อย 1 ชนิด</p>';
+ else if(!ps.length)h+='<p class="nores">ไม่สามารถสร้างโจทย์ได้ตามเงื่อนไข — ลองขยายช่วง a หรือเลือกชนิดฟังก์ชันเพิ่ม</p>';
+ else{h+='<ol class="qs'+(o.col===2?" c2":"")+'">';
+  for(i=0;i<ps.length;i++)h+='<li id="q'+i+'" class="f-'+ps[i].fam+'">'+itemHTML(ps[i],i,o,open)+"</li>";
+  h+="</ol>";
+  h+='<div class="sh-ans"'+(o.sAns?"":' style="display:none"')+'><div class="sh-ans-ttl">เฉลย</div><div class="sh-ans-grid">';
+  for(i=0;i<ps.length;i++){
+   h+='<div class="sh-ans-item"><span class="sh-ans-num">'+(i+1)+'.</span><span class="sh-ans-val">'+MJ(dsp(ps[i].ans))+'</span></div>';
+  }
+  h+='</div></div>';
+ }
+ return h+FOOT_HTML+"</div>";}
+
+/* ============ 12. ควบคุม ============ */
+var MODE="ind",OPT=null,PROB=[],ALLSOL=false,HYDRATE_TM=0,
+ FM_ELS=document.getElementsByClassName("fm"),
+ FA_ELS=document.getElementsByClassName("fa");
+function clampInp(id,lo,hi,def){
+ var el=$(id),v=Math.min(hi,Math.max(lo,parseInt(el.value,10)||def));
+ if(el.value!==String(v))el.value=v;
+ return v;
+}
+function readOpt(){var fx=[],fam=[],i,A1,A2,B1,B2,CNT;
+ for(i=0;i<FM_ELS.length;i++)if(FM_ELS[i].checked)fx.push(parseInt(FM_ELS[i].value,10));
+ for(i=0;i<FA_ELS.length;i++)if(FA_ELS[i].checked)fam.push(FA_ELS[i].value);
+ A1=clampInp("a1",1,40,1);
+ A2=clampInp("a2",A1,40,A1);
+ B1=clampInp("b1",1,30,1);
+ B2=clampInp("b2",B1,30,B1);
+ CNT=clampInp("cnt",1,50,10);
+ return{tch:$("tch").value,crs:$("crs").value,sTtl:$("sTtl").checked,sInf:$("sInf").checked,sStu:$("sStu").checked,
+  fx:fx.length?fx:[1,2,3],fam:fam,mode:MODE,iAns:(MODE==="def"&&$("iAns").checked),k1:$("k1").checked,
+  cnt:CNT,lvl:parseInt($("lvl").value,10),
+  a1:A1,a2:A2,b1:B1,b2:B2,
+  col:parseInt($("col").value,10)||1,wsp:parseInt($("wsp").value,10)||0,im:$("imd").value,
+  srf:$("srf").checked,shn:$("shn").checked,stg:$("stg").checked,sAns:$("sAns")?$("sAns").checked:true,
+  seed:(Math.random()*2000000000)|0};}
+function showErr(m){var e=$("err");if(!m){e.style.display="none";return;}
+ e.style.display="block";e.innerHTML="<b>เกิดข้อผิดพลาด :</b> "+esc(m);}
+function fitLine(el,max,min){
+ if(!el)return;
+ var cw=el.clientWidth;if(!cw)return;
+ el.style.fontSize=max+"px";
+ var sw=el.scrollWidth;if(sw<=cw+1)return;
+ var s=Math.max(min,Math.floor((max*(cw/sw))*4)/4),g=0;
+ el.style.fontSize=s+"px";
+ while(el.scrollWidth>el.clientWidth+1&&s>min&&g++<8){s-=0.25;el.style.fontSize=s+"px";}
+}
+function fitAll(){
+ var hdr=$("hdr");if(hdr)document.documentElement.style.setProperty("--hdr-h",hdr.offsetHeight+"px");
+ var out=$("out");if(!out)return;
+ var f=out.querySelectorAll(".sh-foot"),i;
+ if(window.innerWidth>1000){
+  for(i=0;i<f.length;i++)fitLine(f[i],10.5,5.5);
+ }else{
+  for(i=0;i<f.length;i++)f[i].style.fontSize="";
+ }
+}
+function bindRef(){var rt=$("refTgl");if(!rt)return;
+ rt.onclick=function(){var b=$("refbox");if(!b)return;
+  FOLD=b.className.indexOf("fold")<0;b.className=FOLD?"sh-ref fold":"sh-ref";
+  this.textContent=FOLD?"แสดงสูตร":"ซ่อนสูตร";};}
+/* ทยอยสร้างและเรนเดอร์การ์ดวิธีทำที่ซ่อนอยู่ลงใน DOM ตอนเบราว์เซอร์ว่าง เพื่อให้ตอนกดสุ่มโจทย์เร็วระดับ <3ms */
+function scheduleLazySolHydrate(){
+ clearTimeout(HYDRATE_TM);
+ if(ALLSOL)return;
+ var rIC=window.requestIdleCallback||function(cb){return setTimeout(cb,40);};
+ HYDRATE_TM=setTimeout(function(){
+  var idx=0;
+  function step(){
+   if(idx>=PROB.length)return;
+   var i=idx++,q=$("q"+i);
+   ensureSolDOM(i);
+   if(q)typesetNow(q);
+   rIC(step);
+  }
+  rIC(step);
+ },60);
+}
+function draw(){
+ $("tSol").textContent=ALLSOL?"ซ่อนเฉลย":"แสดงเฉลย";$("tSol").className=ALLSOL?"on":"";
+ $("out").innerHTML=sheetHTML(OPT,PROB,ALLSOL);
+ bindRef();typeset($("out"));fitAll();
+ scheduleLazySolHydrate();
+}
+function render(){try{showErr("");OPT=readOpt();PROB=genAll(OPT);ALLSOL=false;draw();}
+ catch(e){showErr(e&&e.message?e.message:e);}}
+function regen(i){try{
+ if(!OPT||!PROB[i])return;
+ var R=RNG(((Math.random()*2000000000)|0)+i*7919+13),ST=newST(),cnt={p:{},f:{},m:{}},
+  cur=PROB[i],j,p,rk,li,s,open;
+ for(j=0;j<PROB.length;j++){addST(ST,PROB[j]);if(j!==i)bump(cnt,PROB[j]);}
+ p=genCombo(R,OPT,cur.f,cur.fam,ST,true);
+ if(!p){rk=rankCombos(R,combos(OPT),cnt,null);
+  for(j=0;j<rk.length&&!p;j++)p=genCombo(R,OPT,rk[j].c.f,rk[j].c.fam,ST,true);}
+ if(!p)p=genCombo(R,OPT,cur.f,cur.fam,ST,false);
+ if(!p)return;
+ PROB[i]=p;li=$("q"+i);s=$("s"+i);open=!!(s&&s.className.indexOf("show")>=0);
+ if(!li)return;
+ li.className="f-"+p.fam;li.innerHTML=itemHTML(p,i,OPT,open);
+ var av=$("out").querySelectorAll(".sh-ans-val")[i];
+ if(av)av.innerHTML=MJ(dsp(p.ans));
+ typesetNow(li);if(av)typesetNow(av);
+ if(open)balanceFormulaCards(li,1);
+}catch(e){showErr(e&&e.message?e.message:e);}}
+function tglSol(i,b){
+ var s=ensureSolDOM(i);if(!s)return;
+ var on=s.className.indexOf("show")>=0;
+ s.className=on?"sol":"sol show";if(b)b.textContent=on?"ดูเฉลย":"ซ่อนเฉลย";
+ if(!on){typesetNow(s);balanceFormulaCards(s);}
+}
+function tglAll(){
+ ALLSOL=!ALLSOL;
+ if(ALLSOL)ensureAllSolDOM();
+ var L=$("out").getElementsByClassName("sol"),i,B;
+ for(i=0;i<L.length;i++)L[i].className=ALLSOL?"sol show":"sol";
+ B=$("out").querySelectorAll('button[data-act="sol"]');
+ for(i=0;i<B.length;i++)B[i].textContent=ALLSOL?"ซ่อนเฉลย":"ดูเฉลย";
+ $("tSol").textContent=ALLSOL?"ซ่อนเฉลย":"แสดงเฉลย";$("tSol").className=ALLSOL?"on":"";
+ if(ALLSOL){typesetNow($("out"));balanceFormulaCards($("out"));}
+}
+function btnOf(el){while(el&&el!==document){
+ if(el.tagName==="BUTTON"&&el.getAttribute("data-act"))return el;el=el.parentNode;}return null;}
+function forceScrollZero(el){
+ if(el){
+  try{el.scrollTo({top:0,left:0,behavior:"instant"});}catch(e){try{el.scrollTo(0,0);}catch(e2){}}
+  el.scrollTop=0;
+ }
+ try{window.scrollTo({top:0,left:0,behavior:"instant"});}catch(e){window.scrollTo(0,0);}
+ if(document.scrollingElement)document.scrollingElement.scrollTop=0;
+ document.documentElement.scrollTop=0;
+ document.body.scrollTop=0;
+ if($("app"))$("app").scrollTop=0;
+}
+function topPanel(){
+ var pnl=$("panel");
+ forceScrollZero(pnl);
+ requestAnimationFrame(function(){forceScrollZero(pnl);});
+ setTimeout(function(){forceScrollZero(pnl);},60);
+}
+function topSheet(){
+ var mn=$("main");
+ forceScrollZero(mn);
+ requestAnimationFrame(function(){forceScrollZero(mn);});
+ setTimeout(function(){forceScrollZero(mn);},60);
+ setTimeout(function(){forceScrollZero(mn);},180);
+}
+function setPanel(open){$("app").className=open?"":"nopanel";
+ $("tPanel").textContent=open?"ปิดตั้งค่า":"เปิดตั้งค่า";$("tPanel").className=open?"on":"";
+ if(open)topPanel();else topSheet();
+ setTimeout(fitAll,30);}
+function setMode(m){MODE=m;$("mInd").className=(m==="ind")?"on":"";$("mDef").className=(m==="def")?"on":"";
+ $("iAnsRow").style.display=(m==="def")?"flex":"none";render();}
+function setFam(v){for(var i=0;i<FA_ELS.length;i++)FA_ELS[i].checked=v;render();}
+
+$("out").addEventListener("click",function(ev){var b=btnOf(ev.target||ev.srcElement);if(!b)return;
+ var a=b.getAttribute("data-act"),i=parseInt(b.getAttribute("data-i"),10);
+ if(a==="re")regen(i);else if(a==="sol")tglSol(i,b);});
+$("tPanel").onclick=function(){setPanel($("app").className.indexOf("nopanel")>=0);};
+$("pClose").onclick=function(){setPanel(false);};
+$("tGen").onclick=function(){
+ if(window.innerWidth<=1000&&$("app").className.indexOf("nopanel")<0)setPanel(false);
+ render();topSheet();
+};
+$("tSol").onclick=tglAll;
+
+/* จัดแบ่งหน้ากระดาษ A4 ตอนสั่งพิมพ์ พร้อมใส่เส้นคั่นบางๆ + เครดิต + หน้า (เลขหน้า)/(จำนวนหน้า) ท้ายหน้าทุกหน้าโดยไม่ล้นหน้ากระดาษ */
+var PRINT_ORIG=null;
+function buildPrintPages(){
+ try{
+  var sheet=$("out")?$("out").querySelector(".sheet"):null;
+  if(!sheet||PRINT_ORIG)return;
+  var anyOpen=!!sheet.querySelector(".sol.show");
+  var qList=sheet.querySelector("ol.qs");
+  if(!qList)return;
+  if(anyOpen)ensureAllSolDOM();
+  PRINT_ORIG=sheet.innerHTML;
+  document.body.classList.add("measuring-print");
+  document.body.classList.toggle("print-sol",anyOpen);
+  if(anyOpen)typesetNow($("out"));
+  balanceFormulaCards($("out"),1);
+  var isC2=(!anyOpen&&qList.classList.contains("c2"));
+  var usableH=945;
+  var ansBox=sheet.querySelector(".sh-ans");
+  if(ansBox&&ansBox.style.display==="none")ansBox=null;
+  var headNodes=[],i,ch=sheet.children;
+  for(i=0;i<ch.length;i++){
+   if(ch[i]===qList||ch[i].classList.contains("sh-ans")||ch[i].classList.contains("sh-foot")||ch[i].style.display==="none")continue;
+   headNodes.push(ch[i]);
+  }
+  var headH=0;
+  for(i=0;i<headNodes.length;i++)headH+=headNodes[i].offsetHeight+6;
+  var items=Array.prototype.slice.call(qList.children),pages=[],curItems=[],curH=headH+10;
+  if(isC2){
+   for(i=0;i<items.length;i+=2){
+    var h1=items[i].offsetHeight,h2=(i+1<items.length)?items[i+1].offsetHeight:0;
+    var rowH=Math.max(h1,h2)+18;
+    if(curItems.length>0&&curH+rowH>usableH){
+     pages.push(curItems);curItems=[];curH=8;
+    }
+    curItems.push(items[i]);
+    if(i+1<items.length)curItems.push(items[i+1]);
+    curH+=rowH;
+   }
+   if(curItems.length)pages.push(curItems);
+  }else{
+   for(i=0;i<items.length;i++){
+    var li=items[i],lh=li.offsetHeight+12;
+    if(i===0){
+     var f0=1.0;
+     while(curH+lh>usableH&&f0>0.65){
+      f0-=0.04;
+      li.style.setProperty("--pfit",f0.toFixed(2));
+      lh=li.offsetHeight+12;
+     }
+     curItems.push(li);curH+=lh;
+    }else{
+     var fN=1.0;
+     while(lh>usableH&&fN>0.65){
+      fN-=0.04;
+      li.style.setProperty("--pfit",fN.toFixed(2));
+      lh=li.offsetHeight+12;
+     }
+     if(curItems.length>0&&curH+lh>usableH){
+      pages.push(curItems);curItems=[li];curH=lh;
+     }else{
+      curItems.push(li);curH+=lh;
+     }
+    }
+   }
+   if(curItems.length)pages.push(curItems);
+  }
+  if(!pages.length)pages.push([]);
+  var qPages=pages.length,totalP=qPages+(ansBox?1:0),pIdx,qNum=1,html="";
+  for(pIdx=0;pIdx<qPages;pIdx++){
+   html+='<div class="p-page"><div class="p-body">';
+   if(pIdx===0){
+    for(i=0;i<headNodes.length;i++)html+=headNodes[i].outerHTML;
+   }
+   if(pages[pIdx].length){
+    html+='<ol class="qs'+(isC2?" c2":"")+'" style="counter-reset:qn '+(qNum-1)+';margin-top:'+(pIdx===0?"8px":"4px")+'">';
+    for(i=0;i<pages[pIdx].length;i++){
+     html+=pages[pIdx][i].outerHTML;
+     qNum++;
+    }
+    html+='</ol>';
+   }
+   html+='</div><div class="p-foot"><span>'+esc(CR[0])+'</span><span>'+esc(CR[1])+'</span><span>'+esc(CR[2])+'</span><span>หน้า '+(pIdx+1)+'/'+totalP+'</span></div></div>';
+  }
+  if(ansBox){
+   ansBox.style.marginTop="4px";
+   html+='<div class="p-page"><div class="p-body">'+ansBox.outerHTML+'</div>'+
+    '<div class="p-foot"><span>'+esc(CR[0])+'</span><span>'+esc(CR[1])+'</span><span>'+esc(CR[2])+'</span><span>หน้า '+totalP+'/'+totalP+'</span></div></div>';
+  }
+  sheet.innerHTML=html;
+  document.body.classList.remove("measuring-print");
+  var pfs=sheet.querySelectorAll(".p-foot");
+  for(i=0;i<pfs.length;i++)fitLine(pfs[i],7.2,4.8);
+ }catch(e){document.body.classList.remove("measuring-print");}
+}
+function restorePrintPages(){
+ try{
+  document.body.classList.remove("print-sol","measuring-print");
+  var sheet=$("out")?$("out").querySelector(".sheet"):null;
+  if(sheet&&PRINT_ORIG){
+   sheet.innerHTML=PRINT_ORIG;
+   PRINT_ORIG=null;
+   bindRef();
+   balanceFormulaCards($("out"));
+   fitAll();
+  }
+ }catch(e){PRINT_ORIG=null;}
+}
+window.addEventListener("beforeprint",buildPrintPages);
+window.addEventListener("afterprint",restorePrintPages);
+$("tPrint").onclick=function(){buildPrintPages();window.print();setTimeout(restorePrintPages,500);};
+$("tTheme").onclick=function(){var d=document.documentElement.getAttribute("data-theme")==="dark";
+ document.documentElement.setAttribute("data-theme",d?"light":"dark");
+ this.textContent=d?"มืด":"สว่าง";
+ try{localStorage.setItem("ws-th",d?"light":"dark");}catch(e){}};
+$("mInd").onclick=function(){if(MODE!=="ind")setMode("ind");};
+$("mDef").onclick=function(){if(MODE!=="def")setMode("def");};
+$("selAll").onclick=function(){setFam(true);};
+$("selNone").onclick=function(){setFam(false);};
+(function(){
+ var box=$("imdBox"),btn=$("imdBtn"),inp=$("imd");
+ if(!box||!btn||!inp)return;
+ btn.onclick=function(ev){ev.stopPropagation();box.classList.toggle("open");};
+ var opts=box.querySelectorAll(".msel-opt"),i;
+ for(i=0;i<opts.length;i++){
+  opts[i].onclick=function(ev){
+   ev.stopPropagation();
+   var v=this.getAttribute("data-val");
+   inp.value=v;btn.innerHTML=this.innerHTML;
+   for(var j=0;j<opts.length;j++)opts[j].classList.toggle("on",opts[j]===this);
+   box.classList.remove("open");
+   var sp=btn.querySelector("[data-tex]");if(sp)sp.removeAttribute("data-done");
+   typesetNow(btn);
+   render();
+  };
+ }
+ document.addEventListener("click",function(){box.classList.remove("open");});
+})();
+
+/* Instant View Update: สลับทุกตัวเลือกด้านการแสดงผลบน DOM โดยตรงใน <0.5ms โดยไม่ต้องวาดใบงานใหม่ทั้งหน้า */
+function fastViewUpdate(id){
+ if(!OPT)return;
+ var sheet=$("out")?$("out").querySelector(".sheet"):null;
+ if(!sheet)return;
+ if(id==="wsp"){
+  var w=parseInt($("wsp").value,10)||0;OPT.wsp=w;
+  var lis=sheet.querySelectorAll("ol.qs>li"),i,wk,qb;
+  for(i=0;i<lis.length;i++){
+   wk=lis[i].querySelector(".qwork");
+   if(w>0){
+    if(!wk){wk=document.createElement("div");wk.className="qwork";qb=lis[i].querySelector(".qbtns");lis[i].insertBefore(wk,qb);}
+    wk.style.height=w+"mm";
+   }else if(wk&&wk.parentNode){wk.parentNode.removeChild(wk);}
+  }
+ }else if(id==="sAns"){
+  var showA=$("sAns").checked;OPT.sAns=showA;
+  var ab=sheet.querySelector(".sh-ans");
+  if(ab)ab.style.display=showA?"":"none";
+ }else if(id==="srf"){
+  var showR=$("srf").checked;OPT.srf=showR;
+  var rb=$("refbox");
+  if(rb)rb.style.display=showR?"":"none";
+ }else if(id==="sStu"){
+  var showSt=$("sStu").checked;OPT.sStu=showSt;
+  var stus=sheet.querySelectorAll(".sh-stu"),j;
+  for(j=0;j<stus.length;j++)stus[j].style.display=showSt?"":"none";
+ }else if(id==="sTtl"||id==="sInf"){
+  var showT=$("sTtl").checked,showI=$("sInf").checked;
+  OPT.sTtl=showT;OPT.sInf=showI;
+  var ttl=sheet.querySelector(".sh-ttl"),sub=sheet.querySelector(".sh-sub"),hd=sheet.querySelector(".sh-head");
+  if(ttl)ttl.style.display=showT?"":"none";
+  if(sub)sub.style.display=showI?"":"none";
+  if(hd)hd.style.display=(showT||showI)?"":"none";
+ }else if(id==="stg"){
+  var showTg=$("stg").checked;OPT.stg=showTg;
+  var tgs=sheet.querySelectorAll(".qtag"),k;
+  for(k=0;k<tgs.length;k++)tgs[k].style.display=showTg?"":"none";
+ }else if(id==="shn"){
+  var showHn=$("shn").checked;OPT.shn=showHn;
+  var hns=sheet.querySelectorAll(".qhint"),m;
+  for(m=0;m<hns.length;m++)hns[m].style.display=showHn?"":"none";
+  if(showHn)typesetNow(sheet);
+ }else if(id==="col"){
+  var cVal=parseInt($("col").value,10)||1;OPT.col=cVal;
+  var ql=sheet.querySelector("ol.qs");
+  if(ql){
+   ql.classList.toggle("c2",cVal===2);
+   var sxs=ql.querySelectorAll(".sx"),n;
+   for(n=0;n<sxs.length;n++){
+    sxs[n].className=(cVal===2)?"sx sx1":"sx sx2";
+    sxs[n].removeAttribute("data-bal");
+   }
+   if(cVal===1)balanceFormulaCards(ql,1);
+  }
+ }
+}
+
+var VIEW={sTtl:1,sInf:1,sStu:1,srf:1,col:1,wsp:1,shn:1,stg:1,sAns:1};
+(function(){var el=$("panel").querySelectorAll("input,select"),i;
+ for(i=0;i<el.length;i++)el[i].addEventListener("change",function(){
+  if(this.id==="saveName"||this.id==="tch"||this.id==="crs"){
+   if(OPT){OPT.tch=$("tch").value;OPT.crs=$("crs").value;}
+   return;
+  }
+  if(this.id&&VIEW[this.id])fastViewUpdate(this.id);
+  else render();});})();
+var fitRAF=0;
+function reqFit(){if(fitRAF)return;
+ fitRAF=(window.requestAnimationFrame||setTimeout)(function(){fitRAF=0;fitAll();balanceFormulaCards($("out"));},16);}
+
+/* ===== ระบบปรับขนาดตัวอักษรคณิตศาสตร์, บันทึก/เรียกคืนแบบฝึกหัด (In-Memory Cache + Async Write) และปุ่มคืนค่าเริ่มต้น ===== */
+var MSCALE=100;
+function applyMScale(v){
+ MSCALE=Math.max(70,Math.min(140,v));
+ document.documentElement.style.setProperty("--mscale",(MSCALE/100).toFixed(2));
+ if($("mVal"))$("mVal").textContent=MSCALE+"%";
+ setTimeout(function(){balanceFormulaCards($("out"),1);fitAll();},30);
+}
+if($("mDec"))$("mDec").onclick=function(){applyMScale(MSCALE-5);};
+if($("mInc"))$("mInc").onclick=function(){applyMScale(MSCALE+5);};
+
+function getSettingsState(){
+ var fms=[],fas={},i;
+ for(i=0;i<FM_ELS.length;i++)fms.push(!!FM_ELS[i].checked);
+ for(i=0;i<FA_ELS.length;i++)fas[FA_ELS[i].value]=!!FA_ELS[i].checked;
+ return {
+  mode:MODE,iAns:$("iAns").checked,fms:fms,fas:fas,
+  a1:$("a1").value,a2:$("a2").value,b1:$("b1").value,b2:$("b2").value,k1:$("k1").checked,
+  sTtl:$("sTtl").checked,sInf:$("sInf").checked,sStu:$("sStu").checked,
+  tch:$("tch").value,crs:$("crs").value,srf:$("srf").checked,
+  cnt:$("cnt").value,lvl:$("lvl").value,col:$("col").value,wsp:$("wsp").value,
+  imd:$("imd").value,shn:$("shn").checked,stg:$("stg").checked,sAns:$("sAns")?$("sAns").checked:true,
+  mscale:MSCALE
+ };
+}
+function applySettingsState(s){
+ if(!s)return;
+ MODE=s.mode||"ind";
+ $("mInd").className=(MODE==="ind")?"on":"";
+ $("mDef").className=(MODE==="def")?"on":"";
+ $("iAnsRow").style.display=(MODE==="def")?"flex":"none";
+ $("iAns").checked=!!s.iAns;
+ var i,fv;
+ if(s.fms)for(i=0;i<FM_ELS.length&&i<s.fms.length;i++)FM_ELS[i].checked=!!s.fms[i];
+ if(s.fas){
+  if(Array.isArray(s.fas)){
+   var oldOrd=["poly","exp","log","trig","inv","hyp","lin"],om={};
+   for(i=0;i<oldOrd.length&&i<s.fas.length;i++)om[oldOrd[i]]=!!s.fas[i];
+   for(i=0;i<FA_ELS.length;i++){fv=FA_ELS[i].value;if(om[fv]!==undefined)FA_ELS[i].checked=om[fv];}
+  }else{
+   for(i=0;i<FA_ELS.length;i++){fv=FA_ELS[i].value;if(s.fas[fv]!==undefined)FA_ELS[i].checked=!!s.fas[fv];}
+  }
+ }
+ var vs=["a1","a2","b1","b2","tch","crs","cnt","lvl","col","wsp","imd"],k;
+ for(i=0;i<vs.length;i++){k=vs[i];if($(k)&&s[k]!==undefined)$(k).value=s[k];}
+ var cks=["k1","sTtl","sInf","sStu","srf","shn","stg","sAns"];
+ for(i=0;i<cks.length;i++){k=cks[i];if($(k)&&typeof s[k]==="boolean")$(k).checked=s[k];}
+ var box=$("imdBox"),btn=$("imdBtn");
+ if(box&&btn){
+  var opts=box.querySelectorAll(".msel-opt");
+  for(i=0;i<opts.length;i++){
+   var isOn=(opts[i].getAttribute("data-val")===($("imd").value||"pow"));
+   opts[i].classList.toggle("on",isOn);
+   if(isOn){
+    btn.innerHTML=opts[i].innerHTML;
+    var sp=btn.querySelector("[data-tex]");if(sp)sp.removeAttribute("data-done");
+    typesetNow(btn);
+   }
+  }
+ }
+ applyMScale(s.mscale||100);
+}
+var DEFAULT_SETTINGS=getSettingsState();
+
+var WS_STORE_KEY="calc_arc_saved_ws_v1",MEM_SAVED_LIST=null;
+function loadSavedList(){
+ if(MEM_SAVED_LIST)return MEM_SAVED_LIST;
+ try{var raw=localStorage.getItem(WS_STORE_KEY);MEM_SAVED_LIST=raw?JSON.parse(raw):[];}catch(e){MEM_SAVED_LIST=[];}
+ return MEM_SAVED_LIST;
+}
+function saveSavedList(list){
+ try{
+  localStorage.setItem(WS_STORE_KEY,JSON.stringify(list));
+  MEM_SAVED_LIST=list;
+  return true;
+ }catch(e){
+  return false;
+ }
+}
+function slimProb(ps){
+ var r=[],i,p;
+ for(i=0;i<ps.length;i++){
+  p=ps[i];
+  r.push({kind:p.kind,f:p.f,fam:p.fam,a:p.a,u:p.u,integ:p.integ,ans:p.ans,key:p.key,ak:p.ak,nx:getNx(p)});
+ }
+ return r;
+}
+function showSaveMsg(txt,err){
+ var el=$("saveMsg");if(!el)return;
+ el.style.color=err?"#e11d48":"";
+ el.textContent=txt;
+ clearTimeout(el._tm);
+ el._tm=setTimeout(function(){el.textContent="";},3500);
+}
+function refreshSaveList(){
+ var box=$("saveList");if(!box)return;
+ var list=loadSavedList(),i,html="";
+ if(!list.length){
+  box.innerHTML='<div class="save-empty">ยังไม่มีแบบฝึกหัดที่บันทึกไว้</div>';
+  return;
+ }
+ for(i=0;i<list.length;i++){
+  var it=list[i];
+  html+='<div class="save-item">'+
+   '<span class="save-name" title="'+esc(it.name)+'">'+esc(it.name)+'</span>'+
+   '<span class="save-acts">'+
+    '<button type="button" class="sbtn sbtn-load" data-wsact="load" data-wsid="'+esc(it.id)+'">เรียกคืน</button>'+
+    '<button type="button" class="sbtn sbtn-del" data-wsact="del" data-wsid="'+esc(it.id)+'">ลบ</button>'+
+   '</span>'+
+  '</div>';
+ }
+ box.innerHTML=html;
+}
+if($("btnSaveWs"))$("btnSaveWs").onclick=function(){
+ if(!PROB||!PROB.length){showSaveMsg("ไม่มีแบบฝึกหัดให้บันทึก",1);return;}
+ var list=loadSavedList(),now=new Date(),
+  pad=function(n){return n<10?"0"+n:String(n);},
+  stamp=pad(now.getDate())+"/"+pad(now.getMonth()+1)+"/"+(now.getFullYear()+543)+" "+pad(now.getHours())+":"+pad(now.getMinutes()),
+  customName=$("saveName")?$("saveName").value.trim():"",
+  name=customName||(stamp+" ("+PROB.length+" ข้อ)"),
+  id="ws_"+now.getTime();
+ list.unshift({id:id,name:name,prob:slimProb(PROB),allSol:ALLSOL,settings:getSettingsState()});
+ if(list.length>25)list.length=25;
+ if(saveSavedList(list)){
+  if($("saveName"))$("saveName").value="";
+  refreshSaveList();
+  showSaveMsg("บันทึก \""+name+"\" เรียบร้อยแล้ว");
+ }else{
+  showSaveMsg("บันทึกไม่สำเร็จ (พื้นที่จัดเก็บเต็ม)",1);
+ }
+};
+if($("saveList"))$("saveList").addEventListener("click",function(ev){
+ var t=ev.target||ev.srcElement;
+ while(t&&t!==this&&!t.getAttribute("data-wsact"))t=t.parentNode;
+ if(!t||t===this)return;
+ var act=t.getAttribute("data-wsact"),id=t.getAttribute("data-wsid");
+ if(act==="load"){
+  var list=loadSavedList(),i,found=null;
+  for(i=0;i<list.length;i++){if(list[i].id===id){found=list[i];break;}}
+  if(!found||!found.prob){showSaveMsg("ไม่พบข้อมูลชุดที่เลือก",1);return;}
+  if(found.settings)applySettingsState(found.settings);
+  OPT=readOpt();
+  PROB=found.prob;
+  ALLSOL=!!found.allSol;
+  draw();
+  if(window.innerWidth<=1000)setPanel(false);
+  topSheet();
+  showSaveMsg("เรียกคืน \""+found.name+"\" เรียบร้อยแล้ว");
+ }else if(act==="del"){
+  var curList=loadSavedList(),next=[],k;
+  for(k=0;k<curList.length;k++)if(curList[k].id!==id)next.push(curList[k]);
+  saveSavedList(next);
+  refreshSaveList();
+  showSaveMsg("ลบชุดแบบฝึกหัดแล้ว");
+ }
+});
+refreshSaveList();
+
+/* ปุ่มคืนค่าเริ่มต้น (ล่างสุดของหน้าต่างการตั้งค่า) */
+if($("pReset"))$("pReset").onclick=function(){
+ if(DEFAULT_SETTINGS)applySettingsState(DEFAULT_SETTINGS);
+ ALLSOL=false;
+ if(window.innerWidth<=1000)setPanel(false);
+ render();
+ topPanel();
+ topSheet();
+ showSaveMsg("คืนค่าเริ่มต้นเรียบร้อยแล้ว");
+};
+window.addEventListener("resize",reqFit);
+window.addEventListener("orientationchange",function(){reqFit();setTimeout(fitAll,250);});
+if(window.visualViewport)window.visualViewport.addEventListener("resize",reqFit);
+if(typeof ResizeObserver!=="undefined"){
+ try{var ro=new ResizeObserver(reqFit);
+  if($("hdr"))ro.observe($("hdr"));
+  if($("main"))ro.observe($("main"));}catch(e){}}
+
+/* อัปเดตชื่ออาจารย์และรายวิชาทันทีขณะพิมพ์ด้วย textContent โดยไม่ต้อง Parse HTML ใหม่ */
+function syncSubHeader(){
+ var tv=$("tch").value,cv=$("crs").value;
+ if(OPT){OPT.tch=tv;OPT.crs=cv;}
+ var out=$("out"),sub=out?out.querySelector(".sh-sub"):null;
+ if(!sub)return;
+ var sp=sub.children;
+ if(sp.length===2){
+  sp[0].textContent="อาจารย์ : "+tv;
+  sp[1].textContent="วิชา : "+cv;
+ }else{
+  sub.innerHTML='<span>อาจารย์ : '+esc(tv)+'</span><span>วิชา : '+esc(cv)+'</span>';
+ }
+}
+if($("tch"))$("tch").addEventListener("input",syncSubHeader);
+if($("crs"))$("crs").addEventListener("input",syncSubHeader);
+
+/* หัวเรื่อง + ป้ายสูตรในแผงตั้งค่า */
+$("htitle").innerHTML='<span class="tt">การหาค่าปริพันธ์ของสูตร</span>'+trioHTML();
+$("fl1").innerHTML="<b>1.</b> "+MJ(TRIO_F[0]);
+$("fl2").innerHTML="<b>2.</b> "+MJ(TRIO_F[1]);
+$("fl3").innerHTML="<b>3.</b> "+MJ(TRIO_F[2]);
+
+try{var th=localStorage.getItem("ws-th");
+ if(th==="dark"){document.documentElement.setAttribute("data-theme","dark");$("tTheme").textContent="สว่าง";}}catch(e){}
+if(window.innerWidth<1000)setPanel(false);
+render();
+try{if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitAll);}catch(e){}
+function initTypesetAll(){
+ if(!mjOK())return;
+ typesetNow($("htitle"));
+ typesetNow($("panel"));
+ typeset($("out"));
+}
+window.__onMJReady=initTypesetAll;
+initTypesetAll();
+})();
+</script>
+</body>
+</html>

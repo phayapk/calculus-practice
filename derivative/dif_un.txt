@@ -1,0 +1,2741 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>การหาอนุพันธ์ d/dx(uⁿ) — เครื่องสร้างแบบฝึกหัด</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<script>
+window.MathJax={
+  tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']],packages:{'[+]':['ams']}},
+  svg:{fontCache:'none',scale:1.05},
+  options:{skipHtmlTags:['script','noscript','style','textarea','pre','code'],enableMenu:false},
+  startup:{typeset:false}
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+<style>
+:root{
+  --bg:#eef2ff;--bg2:#e0e7ff;--card:#ffffff;--paper:#ffffff;--ink:#0f172a;--ink2:#1e293b;
+  --muted:#475569;--line:#c7d2fe;--brand:#4f46e5;--brand2:#7c3aed;--brand3:#db2777;
+  --ok:#059669;--soft:#f5f7ff;--tagbg:#e0e7ff;
+  --solline:#6ee7b7;--keybg:#f0fdf4;--keyline:#6ee7b7;
+  --pink:#0f172a;--pline:#a5b4fc;--shadow:0 16px 42px rgba(67,56,202,.15);
+  --cPoly:#4f46e5;--cExp:#f97316;--cLog:#0d9488;--cTrig:#e11d48;--cArc:#9333ea;--cHyp:#0284c7;
+}
+@media screen{
+  [data-theme="dark"]{
+    --bg:#060914;--bg2:#0b1124;--card:#12182f;--paper:#10162b;--ink:#f8fafc;--ink2:#e2e8f0;
+    --muted:#94a3b8;--line:#2d3a68;--brand:#818cf8;--brand2:#c084fc;--brand3:#f472b6;
+    --ok:#34d399;--soft:#192240;--tagbg:#24305a;
+    --solline:#10b981;--keybg:#0c2620;--keyline:#10b981;
+    --pink:#f8fafc;--pline:#3b497d;--shadow:0 18px 46px rgba(0,0,0,.65);
+    --cPoly:#818cf8;--cExp:#fb923c;--cLog:#2dd4bf;--cTrig:#fb7185;--cArc:#c084fc;--cHyp:#38bdf8;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%;overflow-x:clip}
+button{touch-action:manipulation}
+body{font-family:'Sarabun',-apple-system,'Segoe UI',sans-serif;
+  background:
+    radial-gradient(circle at 12% 10%,rgba(99,102,241,.20),transparent 38%),
+    radial-gradient(circle at 88% 14%,rgba(236,72,153,.18),transparent 40%),
+    radial-gradient(circle at 50% 90%,rgba(14,165,233,.15),transparent 45%),
+    linear-gradient(180deg,var(--bg),var(--bg2));
+  background-attachment:fixed;color:var(--ink);
+  line-height:1.6;text-rendering:geometricPrecision;-webkit-font-smoothing:subpixel-antialiased;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact;min-height:100vh;transition:background .25s,color .25s}
+mjx-container{vertical-align:baseline}
+mjx-container svg,mjx-container svg *{stroke:none!important;stroke-width:0!important;shape-rendering:geometricPrecision!important}
+
+/* ================= HEADER (ตรึงด้านบน — สีสันสดใส World-Class) ================= */
+.topbar{position:sticky;top:0;z-index:100;color:#fff;
+  background:linear-gradient(110deg,#312e81 0%,#4f46e5 32%,#7c3aed 66%,#db2777 100%);
+  border-bottom:2px solid rgba(255,255,255,.38);
+  box-shadow:0 8px 28px rgba(79,70,229,.38);
+  padding-top:env(safe-area-inset-top,0px)}
+@media screen{
+  [data-theme="dark"] .topbar{background:linear-gradient(110deg,#1e1b4b 0%,#3730a3 35%,#6b21a8 70%,#9d174d 100%);
+    border-bottom-color:rgba(255,255,255,.24);box-shadow:0 8px 28px rgba(0,0,0,.55)}
+}
+.hrow{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:3px max(16px,env(safe-area-inset-right,0px)) 3px max(16px,env(safe-area-inset-left,0px));flex-wrap:wrap}
+.htitle{display:flex;align-items:center;gap:8px;min-width:0;flex:0 1 auto}
+.htitle h1{margin:0;font-size:18px;font-weight:700;display:flex;align-items:center;gap:9px;flex-wrap:wrap;min-width:0;line-height:1.15;
+  text-shadow:0 2px 8px rgba(0,0,0,.22)}
+.htitle h1 .fml{font-size:14.5px;display:inline-flex;align-items:center;padding:2px 11px;border-radius:999px;
+  background:rgba(255,255,255,.22);border:1.5px solid rgba(255,255,255,.55);box-shadow:inset 0 1px 2px rgba(255,255,255,.35)}
+.htitle h1 .fml mjx-container{font-size:100%!important;margin:0!important}
+.hbtns{display:grid;grid-template-columns:repeat(5,minmax(112px,1fr));gap:8px;margin-left:auto;align-self:stretch}
+.hb{border:1.5px solid rgba(255,255,255,.55);background:rgba(255,255,255,.22);color:#fff;border-radius:11px;
+  padding:8.5px 12px;width:100%;height:100%;font-family:inherit;font-size:12.8px;font-weight:700;cursor:pointer;transition:.18s;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;
+  box-shadow:0 3px 10px rgba(0,0,0,.18)}
+.hb .ico{display:inline-block;line-height:1}
+.hb:hover{transform:translateY(-1.5px);filter:brightness(1.1);box-shadow:0 6px 16px rgba(0,0,0,.28)}
+.hb:disabled{opacity:.5;cursor:progress;transform:none}
+.hb.solid{background:linear-gradient(135deg,#fde047 0%,#f97316 100%);color:#1e1b4b;border-color:#fef08a;
+  box-shadow:0 4px 14px rgba(249,115,22,.45)}
+.hb.solid:hover{background:linear-gradient(135deg,#fef08a 0%,#fb923c 100%);color:#0f172a}
+#btnSol{background:linear-gradient(135deg,#10b981 0%,#059669 100%);border-color:#a7f3d0;
+  box-shadow:0 4px 14px rgba(16,185,129,.4)}
+.hbtns .hb:nth-child(3){background:linear-gradient(135deg,#06b6d4 0%,#0284c7 100%);border-color:#a5f3fc;
+  box-shadow:0 4px 14px rgba(6,182,212,.4)}
+.hbtns .hb:nth-child(4){background:linear-gradient(135deg,#f59e0b 0%,#d97706 100%);color:#fff;border-color:#fde68a;
+  box-shadow:0 4px 14px rgba(245,158,11,.42)}
+#btnSide{background:linear-gradient(135deg,#f43f5e 0%,#e11d48 100%);border-color:#fecdd3;
+  box-shadow:0 4px 14px rgba(244,63,94,.42)}
+
+@media(max-width:1080px){
+  .hrow{flex-direction:column;align-items:stretch;gap:3px;padding:2px max(8px,env(safe-area-inset-right,0px)) 4px max(8px,env(safe-area-inset-left,0px))}
+  .htitle{justify-content:center;text-align:center;padding:0;border-bottom:0}
+  .htitle h1{justify-content:center;text-align:center;font-size:14px;gap:5px;line-height:1.05}
+  .htitle h1 .fml{font-size:10.5px;padding:0 7px;line-height:1}
+  .htitle h1 .fml mjx-container{font-size:92%!important}
+  .hbtns{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;width:100%;margin-left:0}
+  .hb{flex-direction:row;gap:0;padding:5.5px 3px;border-radius:8px;min-width:0;min-height:0;text-align:center}
+  .hb .ico{display:none!important}
+  .hb .lbl{display:block!important;font-size:11.5px;line-height:1.25;padding:0;overflow-x:clip;text-overflow:ellipsis;max-width:100%}
+}
+@media(max-width:480px){
+  .hrow{gap:2.5px;padding:2px max(6px,env(safe-area-inset-right,0px)) 3px max(6px,env(safe-area-inset-left,0px))}
+  .htitle h1{font-size:13px;line-height:1.02}.htitle h1 .fml{font-size:9.5px;padding:0 6px}
+  .htitle h1 .fml mjx-container{font-size:88%!important}
+  .hbtns{gap:3.5px}
+  .hb{padding:5px 2px;border-radius:7px}
+  .hb .lbl{font-size:10.8px;line-height:1.2}
+}
+@media(orientation:landscape) and (max-height:500px) and (pointer:coarse){
+  .hrow{padding-top:3px;padding-bottom:3px;gap:3px}
+}
+
+/* ================= LAYOUT ================= */
+.layout{display:grid;grid-template-columns:330px minmax(0,1fr);gap:16px;
+  width:100%;max-width:1800px;margin:0 auto;
+  padding:14px max(16px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+  align-items:start}
+body.hide-side .layout{grid-template-columns:minmax(0,1fr);max-width:none;
+  padding:14px max(18px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px))}
+@media(min-width:1921px){body.hide-side .layout{max-width:1800px}}
+body.hide-side .side{display:none}
+@media(min-width:1081px){
+  .side{position:sticky;top:calc(var(--topbar-h,58px) + 12px);
+    height:calc(100vh - var(--topbar-h,58px) - 26px - env(safe-area-inset-bottom,0px))}
+  .side .grid{grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr))}
+}
+@supports (height:100dvh){
+  body{min-height:100dvh}
+  @media(min-width:1081px){.side{height:calc(100dvh - var(--topbar-h,58px) - 26px - env(safe-area-inset-bottom,0px))}}
+}
+@media(max-width:1080px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  body:not(.hide-side) .main{display:none!important}
+}
+
+.side{display:flex;flex-direction:column;min-height:0}
+.side-card{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;background:var(--card);
+  border:2px solid color-mix(in srgb,var(--brand) 30%,var(--line));border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+@media(max-width:1080px){.side-card{overflow:visible}}
+.side-top{flex:none;position:sticky;top:0;z-index:20;padding:11px 12px 11px 16px;
+  border-bottom:2px solid color-mix(in srgb,var(--brand) 35%,var(--line));
+  background:linear-gradient(110deg,color-mix(in srgb,var(--brand) 22%,var(--card)),
+  color-mix(in srgb,var(--brand3) 16%,var(--card)));font-size:14.5px;font-weight:700;
+  display:flex;align-items:center;justify-content:space-between;gap:10px}
+@media(max-width:1080px){.side-top{top:var(--topbar-h,88px);border-radius:16px 16px 0 0}}
+.side-x{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;
+  width:30px;height:30px;font-size:13px;font-weight:700;cursor:pointer;flex:none;transition:.15s;line-height:1}
+.side-x:hover{background:#e11d48;color:#fff;border-color:#e11d48}
+.side-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:12px 12px 16px;scrollbar-width:thin;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--brand) 6%,var(--card)),color-mix(in srgb,var(--brand3) 5%,var(--card)))}
+.side-body::-webkit-scrollbar{width:7px}
+.side-body::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--brand) 45%,var(--line));border-radius:9px}
+.sec{padding:13px 13px 14px;margin-bottom:12px;border:1.6px solid color-mix(in srgb,var(--brand) 24%,var(--line));
+  border-top:3.5px solid var(--brand);border-radius:15px;background:var(--card);
+  box-shadow:0 6px 18px rgba(67,56,202,.07)}
+.sec:nth-child(2){border-top-color:#db2777}
+.sec:nth-child(3){border-top-color:#059669}
+.sec:nth-child(4){border-top-color:#ea580c}
+.sec:last-child{margin-bottom:0}
+.sec h3{margin:0 0 10px;padding-bottom:7px;border-bottom:1.5px solid color-mix(in srgb,var(--brand) 18%,var(--line));
+  font-size:13.8px;font-weight:700;display:flex;align-items:center;gap:7px;flex-wrap:wrap;color:var(--ink)}
+.sec h3 .dot{width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,var(--brand),var(--brand3));
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 25%,transparent);flex:none}
+.sec h3 mjx-container{margin:0 1px!important;font-size:105%!important}
+.mini-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:9px;width:100%}
+.mbtn{border:1.5px solid color-mix(in srgb,var(--brand) 30%,var(--line));background:var(--soft);color:var(--ink2);border-radius:10px;
+  padding:6px 10px;font-family:inherit;font-size:11.6px;font-weight:700;cursor:pointer;transition:.15s;
+  width:100%;text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.mbtn:hover{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-color:var(--brand)}
+.sub-lab{display:block;font-size:11.4px;font-weight:700;color:var(--muted);margin:0 0 6px}
+
+/* ---- ปุ่มเลือกแบบ segment ---- */
+.segbtns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.seg{position:relative;border:2px solid var(--line);border-radius:12px;padding:9px 8px;background:var(--soft);
+  cursor:pointer;transition:.18s;-webkit-user-select:none;user-select:none;text-align:center;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.seg input{position:absolute;opacity:0;width:0;height:0;pointer-events:none}
+.seg .sg1{display:block;font-size:15px;font-weight:700;color:var(--brand);line-height:1.25}
+.seg .sg1 mjx-container{margin:0!important}
+.seg.on .sg1{color:#ffffff!important}
+.seg:hover{border-color:var(--brand)}
+.seg.on{border-color:var(--brand);background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;
+  box-shadow:0 5px 15px color-mix(in srgb,var(--brand) 38%,transparent)}
+.seg:focus-within{outline:2px solid var(--brand);outline-offset:2px}
+
+.optlist{display:flex;flex-direction:column;gap:7px}
+.optlist.forms-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fopt{display:flex;align-items:center;gap:10px;border:2px solid var(--line);border-radius:12px;
+  padding:8px 11px;background:var(--soft);cursor:pointer;transition:.18s;-webkit-user-select:none;user-select:none}
+.fopt input{width:17px;height:17px;cursor:pointer;flex:none;margin:0}
+.fopt .fsym{flex:none;min-width:68px;text-align:center;font-size:14.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.fopt .fsym mjx-container{margin:0!important}
+.optlist.forms-grid .fopt{justify-content:center;padding:10px 8px;min-height:50px}
+.optlist.forms-grid .fopt .fsym{flex:1 1 auto;min-width:0;font-size:15px}
+.fopt .ftxt{font-size:12.3px;font-weight:700;line-height:1.35;min-width:0}
+.fopt.cx{--c:var(--brand);border:2px solid var(--c);border-left:6px solid var(--c);
+  background:linear-gradient(115deg,color-mix(in srgb,var(--c) 26%,var(--card)) 0%,color-mix(in srgb,var(--c2) 14%,var(--card)) 100%);
+  box-shadow:0 3px 10px color-mix(in srgb,var(--c) 18%,transparent)}
+.fopt.cx[data-k="poly"]{--c:#4f46e5;--c2:#7c3aed}
+.fopt.cx[data-k="exp"]{--c:#ea580c;--c2:#f59e0b}
+.fopt.cx[data-k="log"]{--c:#0d9488;--c2:#10b981}
+.fopt.cx[data-k="trig"]{--c:#e11d48;--c2:#ec4899}
+.fopt.cx[data-k="arc"]{--c:#7c3aed;--c2:#c026d3}
+.fopt.cx[data-k="hyp"]{--c:#0284c7;--c2:#06b6d4}
+.fopt.cx input{accent-color:var(--c)}
+.fopt.cx .fsym{color:#fff;background:linear-gradient(135deg,var(--c),var(--c2));padding:3px 8px;border-radius:8px;
+  box-shadow:0 2px 6px color-mix(in srgb,var(--c) 38%,transparent)}
+.fopt.cx .ftxt{color:color-mix(in srgb,var(--c) 75%,var(--ink));font-weight:700}
+.fopt.cx:hover{border-color:var(--c);transform:translateY(-1.5px);filter:saturate(1.2);
+  box-shadow:0 6px 14px color-mix(in srgb,var(--c) 30%,transparent)}
+.fopt.cx.on{border-color:var(--c);background:linear-gradient(135deg,var(--c),var(--c2));
+  color:#ffffff;box-shadow:0 6px 16px color-mix(in srgb,var(--c) 50%,transparent)}
+.fopt.cx.on .fsym{background:rgba(255,255,255,.22);color:#ffffff!important;box-shadow:inset 0 1px 2px rgba(255,255,255,.35)}
+.fopt.cx.on .ftxt{color:#ffffff!important}
+.fopt.cx.on input{accent-color:#ffffff}
+.fopt.fx{--c:#059669;--c2:#10b981;border:2px solid var(--c);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--c) 22%,var(--card)),color-mix(in srgb,var(--c2) 12%,var(--card)));
+  box-shadow:0 3px 9px color-mix(in srgb,var(--c) 16%,transparent)}
+.fopt.fx[data-f="pow"]{--c:#059669;--c2:#10b981}
+.fopt.fx[data-f="recip"]{--c:#0284c7;--c2:#06b6d4}
+.fopt.fx[data-f="root"]{--c:#7c3aed;--c2:#a855f7}
+.fopt.fx[data-f="recroot"]{--c:#e11d48;--c2:#f43f5e}
+.fopt.fx input{accent-color:var(--c)}
+.fopt.fx .fsym{color:var(--c)}
+.fopt.fx:hover{border-color:var(--c);transform:translateY(-1px)}
+.fopt.fx.on{border-color:var(--c);background:linear-gradient(135deg,var(--c),var(--c2));
+  color:#ffffff;box-shadow:0 5px 14px color-mix(in srgb,var(--c) 45%,transparent)}
+.fopt.fx.on .fsym{color:#ffffff!important}
+.fopt.fx.on input{accent-color:#ffffff}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:9px}
+.field label{display:block;font-size:11.5px;font-weight:700;color:var(--brand);margin-bottom:4px;line-height:1.45}
+.field input:not([type="range"]),.field select{width:100%;padding:9px 12px;min-height:42px;line-height:1.55;
+  border:2px solid color-mix(in srgb,var(--brand) 45%,var(--line));border-radius:11px;
+  font-family:inherit;font-size:13.5px;font-weight:600;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--brand) 8%,var(--card)),var(--soft));
+  color:var(--ink);transition:.16s;box-shadow:0 2px 6px rgba(79,70,229,.07)}
+.field input:not([type="range"]):focus,.field select:focus{outline:none;border-color:var(--brand3);background:var(--card);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--brand3) 26%,transparent)}
+.field.wide{grid-column:1/-1}
+
+/* ---- กล่องสวิตช์เปิด-ปิดแยกแถว (Toggle Card สีสันสดใสสะดุดตาแต่ละแถว) ---- */
+.tlist{display:flex;flex-direction:column;gap:7px;margin-top:9px}
+.tbox{--tc:#059669;--tc2:#10b981;position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;
+  padding:9px 12px;border:2px solid var(--line);border-color:color-mix(in srgb,var(--tc) 42%,var(--line));border-left:5px solid var(--tc);border-radius:12px;
+  background:var(--soft);background:linear-gradient(110deg,color-mix(in srgb,var(--tc) 14%,var(--card)),color-mix(in srgb,var(--tc2) 6%,var(--card)));
+  cursor:pointer;-webkit-user-select:none;user-select:none;transition:.18s;
+  box-shadow:0 2px 8px rgba(15,23,42,.06);box-shadow:0 2px 8px color-mix(in srgb,var(--tc) 12%,transparent)}
+.tlist>.tbox:nth-of-type(1){--tc:#4f46e5;--tc2:#6366f1}
+.tlist>.tbox:nth-of-type(2){--tc:#0284c7;--tc2:#06b6d4}
+.tlist>.tbox:nth-of-type(3){--tc:#0d9488;--tc2:#14b8a6}
+.tlist>.tbox:nth-of-type(4){--tc:#7c3aed;--tc2:#a855f7}
+.tlist>.tbox:nth-of-type(5){--tc:#db2777;--tc2:#f43f5e}
+.tlist>.tbox:nth-of-type(6){--tc:#ea580c;--tc2:#f59e0b}
+.tlist>.tbox:nth-of-type(7){--tc:#059669;--tc2:#10b981}
+.tlist>.tbox:nth-of-type(8){--tc:#2563eb;--tc2:#3b82f6}
+.tbox:hover{border-color:var(--tc);transform:translateY(-1px);filter:saturate(1.15)}
+.tbox.on{border-color:var(--tc);
+  background:var(--tagbg);background:linear-gradient(110deg,color-mix(in srgb,var(--tc) 26%,var(--card)),color-mix(in srgb,var(--tc2) 16%,var(--card)));
+  box-shadow:0 4px 14px rgba(15,23,42,.12);box-shadow:0 4px 14px color-mix(in srgb,var(--tc) 26%,transparent)}
+.tbox .tlbl{font-size:12.5px;font-weight:700;color:var(--tc);color:color-mix(in srgb,var(--tc) 70%,var(--ink));line-height:1.4;transition:color .16s}
+.tbox.on .tlbl{color:var(--ink)}
+.tbox input{position:absolute;top:50%;right:12px;opacity:0;width:0;height:0;margin:0;pointer-events:none}
+.paper.hide-tags .p-tag{display:none!important}
+.tbox .tsw{position:relative;width:44px;height:24px;border-radius:999px;
+  background:#94a3b8;border:1.5px solid #64748b;
+  transition:.2s;flex:none;box-shadow:inset 0 1px 3px rgba(0,0,0,.25)}
+@media screen{[data-theme="dark"] .tbox .tsw{background:#334155;border-color:#475569}}
+.tbox .tsw::after{content:'';position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:50%;
+  background:#f8fafc;box-shadow:0 1px 4px rgba(0,0,0,.35);transition:transform .2s cubic-bezier(.4,0,.2,1),background .2s}
+@media screen{[data-theme="dark"] .tbox .tsw::after{background:#94a3b8}}
+.tbox input:checked + .tsw{background:linear-gradient(135deg,var(--tc),var(--tc2));border-color:var(--tc2);
+  box-shadow:0 0 10px color-mix(in srgb,var(--tc) 55%,transparent)}
+.tbox input:checked + .tsw::after{transform:translateX(20px);background:#ffffff}
+.tbox:focus-within .tsw{outline:2px solid var(--tc);outline-offset:2px}
+.sub-ws{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:9px 10px;
+  border:2px dashed #f97316;border-radius:12px;
+  background:linear-gradient(135deg,color-mix(in srgb,#f97316 14%,var(--card)),color-mix(in srgb,#f59e0b 8%,var(--card)))}
+
+.btn{border:0;border-radius:10px;padding:9px 12px;font-family:inherit;font-size:12.5px;font-weight:700;
+  cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:.15s;background:var(--tagbg);color:var(--ink);text-align:center}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.06)}
+.btn-ghost{background:var(--card);border:1.6px solid var(--line)}
+.btn-save{background:linear-gradient(135deg,#059669,#10b981);color:#fff;box-shadow:0 4px 12px rgba(5,150,105,.32)}
+.btn-clear{background:linear-gradient(135deg,#e11d48,#f43f5e);color:#fff;box-shadow:0 4px 12px rgba(225,29,72,.32)}
+.btn-row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px;width:100%}
+.btn-row2 .btn{width:100%;min-width:0;padding:9px 6px}
+.btn-reset{width:100%;background:linear-gradient(120deg,#f59e0b,#ea580c);color:#fff;box-shadow:0 4px 14px rgba(234,88,12,.35)}
+.saved-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border:1.5px solid var(--line);
+  border-radius:999px;padding:4px 5px 4px 11px;font-size:11.8px;max-width:100%}
+.chip .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px}
+.chip button{border:0;background:var(--card);border-radius:50%;width:20px;height:20px;cursor:pointer;
+  font-size:10.5px;color:#e11d48;font-weight:700;flex:none}
+.chip .load{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-radius:999px;padding:2px 9px;font-size:11px;width:auto;height:auto}
+
+/* ================= WORKSHEET (กระดาษใบงานสีสันสดใส World-Class) ================= */
+.paper{background:var(--paper);width:100%;max-width:none;margin:0 auto;padding:24px 26px;
+  box-shadow:var(--shadow);border-radius:18px;border:2px solid color-mix(in srgb,var(--brand) 32%,var(--pline));
+  border-top:6px solid var(--brand);color:var(--pink)}
+@media(max-width:560px){.paper{padding:18px 16px}}
+.sheet-head{border-bottom:3px solid var(--brand);padding-bottom:12px;margin-bottom:14px}
+.h-title{font-size:21px;font-weight:700;text-align:center;letter-spacing:.2px;
+  color:var(--brand);display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.h-title mjx-container{color:var(--brand)!important;margin:0!important}
+.h-sub{display:flex;justify-content:space-between;gap:14px;margin-top:6px;font-size:13.2px;font-weight:700;color:var(--ink2)}
+.h-sub span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.h-sub span:last-child{text-align:right}
+@media(max-width:560px){.h-sub{flex-direction:column;gap:2px}.h-sub span:last-child{text-align:left}}
+.meta-row{display:flex;align-items:flex-end;gap:0 20px;margin-top:8px;font-size:12.6px;font-weight:600}
+.meta-row .it{display:flex;align-items:flex-end;gap:6px;min-width:0}
+.meta-row .it b{flex:none;white-space:nowrap;font-weight:700;line-height:1.5;color:var(--brand)}
+.meta-row .fill{flex:1 1 auto;min-width:34px;border-bottom:1.5px dotted var(--pline);height:1.25em}
+.meta-row .g5{flex:5 1 0}.meta-row .g4{flex:4 1 0}.meta-row .g3{flex:3 1 0}.meta-row .g1{flex:1 1 0}
+@media(max-width:640px){.meta-row{flex-wrap:wrap;gap:4px 16px}.meta-row .it{flex:1 1 100%!important}}
+
+.orderline{font-size:13.2px;font-weight:700;margin:12px 0 14px;padding:8px 14px;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--brand) 16%,var(--paper)),color-mix(in srgb,var(--brand3) 10%,var(--paper)));
+  border-left:5px solid var(--brand);border-radius:0 11px 11px 0;color:var(--ink)}
+.rule-box{border:2px solid color-mix(in srgb,var(--brand) 42%,var(--pline));
+  background:linear-gradient(135deg,color-mix(in srgb,var(--brand) 11%,var(--paper)),color-mix(in srgb,var(--brand3) 8%,var(--paper)));
+  border-radius:14px;padding:8px 16px 10px;margin-bottom:16px;text-align:center;font-size:13.5px;
+  box-shadow:0 4px 16px rgba(79,70,229,.08)}
+.rule-box.hide{display:none}
+.rule-box .cap{display:inline-block;font-size:11.5px;color:#fff;font-weight:700;
+  background:linear-gradient(135deg,var(--brand),var(--brand3));padding:2px 12px;border-radius:999px;margin-bottom:4px}
+.problems{display:grid;grid-template-columns:minmax(0,1fr);gap:13px}
+@media(min-width:821px){.problems.c2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:820px){#colsWrap,#solColsWrap{display:none!important}}
+.problems>*,.key-grid>*{min-width:0}
+
+.problem{--c:var(--brand);border:1.8px solid color-mix(in srgb,var(--c) 38%,var(--pline));border-left:6px solid var(--c);
+  border-radius:15px;padding:12px 14px;background:linear-gradient(115deg,
+  color-mix(in srgb,var(--c) 9%,var(--paper)) 0%,var(--paper) 60%,color-mix(in srgb,var(--c) 5%,var(--soft)) 100%);
+  box-shadow:0 5px 18px color-mix(in srgb,var(--c) 11%,transparent);transition:.22s;contain:layout style}
+.problem:hover{box-shadow:0 8px 24px color-mix(in srgb,var(--c) 20%,transparent)}
+.problem.c-poly{--c:var(--cPoly)}.problem.c-exp{--c:var(--cExp)}.problem.c-log{--c:var(--cLog)}
+.problem.c-trig{--c:var(--cTrig)}.problem.c-arc{--c:var(--cArc)}.problem.c-hyp{--c:var(--cHyp)}
+.problem.flash{box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 38%,transparent)}
+.p-head{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:6px;flex-wrap:wrap;
+  padding-bottom:6px;border-bottom:1.3px dashed color-mix(in srgb,var(--c) 26%,var(--pline))}
+.p-no{width:27px;height:27px;border-radius:9px;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 70%,#000));
+  color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700;flex:none;
+  box-shadow:0 3px 8px color-mix(in srgb,var(--c) 45%,transparent)}
+.p-tag{font-size:10.5px;padding:2.5px 9px;border-radius:999px;font-weight:700;
+  background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 78%,#000));color:#ffffff;
+  box-shadow:0 2px 6px color-mix(in srgb,var(--c) 30%,transparent)}
+.p-tag.g{background:color-mix(in srgb,var(--c) 15%,var(--paper));color:var(--c);
+  border:1.3px solid color-mix(in srgb,var(--c) 40%,var(--pline));box-shadow:none}
+.p-body{padding:4px 0;font-size:15.5px}
+.wlines{margin-top:4px}
+.wline{height:32px;border-bottom:1.3px dotted var(--pline)}
+.wline.wl-dashed{border-bottom-style:dashed}
+.wline.wl-solid{border-bottom-style:solid}
+.wline.wl-blank{border-bottom-color:transparent}
+.pbtn{border:0;border-radius:9px;padding:5px 12px;font-family:inherit;font-size:11.6px;font-weight:700;
+  cursor:pointer;transition:.16s;color:#fff;box-shadow:0 2px 7px rgba(0,0,0,.16)}
+.pbtn.sol-b{background:linear-gradient(135deg,#059669,#10b981)}
+.pbtn.rr-b{background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 65%,#000))}
+.pbtn:hover{transform:translateY(-1px);filter:brightness(1.12)}
+
+.sol{margin-top:10px;background:linear-gradient(180deg,color-mix(in srgb,#10b981 9%,var(--paper)),color-mix(in srgb,#0284c7 6%,var(--paper)));
+  border:1.5px solid color-mix(in srgb,#10b981 35%,var(--pline));border-radius:13px;
+  padding:10px 12px;font-size:14px;overflow:hidden;width:100%}
+.sol.hide{display:none}
+.sol .sol-h{font-weight:700;color:var(--ok);font-size:12.5px;margin-bottom:10px;
+  padding-bottom:7px;border-bottom:1.5px solid var(--solline);display:flex;align-items:center}
+.sol .sol-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 14px;border-radius:999px;
+  background:linear-gradient(135deg,#059669,#0284c7,#7c3aed);color:#fff;font-size:12.2px;font-weight:700;
+  box-shadow:0 3px 10px rgba(5,150,105,.28)}
+.paper mjx-container{font-size:calc(1em * var(--math-scale, 1))!important}
+.sol mjx-container{font-size:calc(1.02em * var(--math-scale, 1))!important}
+.sol .sx{display:flex;flex-direction:column;gap:10px;width:100%;align-items:stretch;justify-content:flex-start}
+.sol .sx.sx-two{display:grid;grid-template-columns:minmax(0,var(--col-l,1fr)) minmax(0,var(--col-r,1fr));gap:12px;align-items:stretch}
+.sol .sx.sx-two.sx-stack{grid-template-columns:minmax(0,1fr)}
+.sol .sx-col{display:flex;flex-direction:column;gap:10px;min-width:0;width:100%}
+.sol .sx.sx-two:not(.sx-stack) .sx-col>.sx-box:last-child{flex:1 1 auto;display:flex;flex-direction:column;justify-content:flex-start}
+.sol .sx-box{--sc:var(--ok);border:1.5px solid color-mix(in srgb,var(--sc) 40%,var(--line));border-left:5px solid var(--sc);
+  background:var(--paper);border-radius:11px;padding:10px 12px;min-width:0;overflow:hidden;width:100%;text-align:center;
+  box-shadow:0 3px 10px color-mix(in srgb,var(--sc) 10%,transparent)}
+.sol .sx-sub{--sc:#2563eb;background:linear-gradient(135deg,color-mix(in srgb,#2563eb 7%,var(--paper)),var(--paper))}
+.sol .sx-calc{--sc:#7c3aed;background:linear-gradient(135deg,color-mix(in srgb,#7c3aed 7%,var(--paper)),var(--paper))}
+.sol .sx-ans{--sc:#059669;background:linear-gradient(135deg,color-mix(in srgb,#10b981 12%,var(--paper)),color-mix(in srgb,#06b6d4 8%,var(--paper)));
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:6px;text-align:center}
+.sol .sx-ref{--sc:#0284c7;background:linear-gradient(135deg,color-mix(in srgb,#0284c7 7%,var(--paper)),var(--paper));text-align:center}
+@media screen{
+  [data-theme="dark"] .sol .sx-sub{--sc:#60a5fa}
+  [data-theme="dark"] .sol .sx-calc{--sc:#c084fc}
+  [data-theme="dark"] .sol .sx-ans{--sc:#34d399}
+  [data-theme="dark"] .sol .sx-ref{--sc:#38bdf8}
+}
+.sol .sx-body{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;align-items:center;width:100%;padding-top:4px}
+.sol .sx-am{min-width:0;max-width:100%;width:100%;display:flex;justify-content:center;align-items:center}
+.sol .sx-am mjx-container[display="true"]{margin:2px 0!important}
+.sol .sx-rules-wrap{display:flex;flex-direction:column;gap:5px;margin-top:6px;width:100%}
+.sol .sx-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 12px;border-radius:99px;flex:none;
+  background:var(--sc);color:#fff;font-size:11.8px;font-weight:700;white-space:nowrap;
+  box-shadow:0 2px 6px color-mix(in srgb,var(--sc) 35%,transparent)}
+.sol .sx-sub .sx-pill{background:linear-gradient(135deg,#2563eb,#0284c7)}
+.sol .sx-calc .sx-pill{background:linear-gradient(135deg,#7c3aed,#db2777)}
+.sol .sx-ans .sx-pill{background:linear-gradient(135deg,#059669,#10b981)}
+.sol .sx-ref .sx-pill{background:linear-gradient(135deg,#0284c7,#4f46e5)}
+.sol .sx-rh{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:8px;padding-bottom:6px;
+  margin-bottom:4px;border-bottom:1.4px dashed color-mix(in srgb,var(--sc) 35%,var(--line));width:100%}
+.sol .sx-cap{font-weight:700;color:var(--sc);font-size:12.6px}
+.sol .sx-cap mjx-container{font-size:100%!important;margin:0 1px!important}
+.sol .sx-rule{padding:3px 6px;overflow:hidden;display:flex;align-items:center;justify-content:flex-start;gap:8px;text-align:left}
+.sol .sx-rno{font-weight:700;color:var(--sc);flex:none;font-size:12.5px;min-width:18px}
+.sol .sx-rm{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:center}
+.sol .sx-rule mjx-container[display="true"]{margin:2px 0!important}
+
+.key{margin-top:22px}.key.hide{display:none}
+.key h3{font-size:16px;margin:0 0 10px;padding-bottom:7px;border-bottom:3px solid var(--ok);color:var(--ok)}
+.key-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(calc(280px * var(--math-scale, 1.05)), 100%), 1fr));gap:10px;align-items:stretch}
+.key-item{border:1.6px solid var(--keyline);border-left:4.5px solid var(--ok);
+  background:linear-gradient(120deg,color-mix(in srgb,#10b981 10%,var(--paper)),var(--keybg));
+  border-radius:11px;padding:10px 12px;font-size:14px;line-height:1.8;overflow:hidden;scrollbar-width:none;
+  display:flex;align-items:center;min-height:calc(48px * var(--math-scale, 1.05));box-sizing:border-box}
+.key-item::-webkit-scrollbar{display:none}
+.key-item b{color:var(--ok);margin-right:10px;flex:none}
+.paper .p-body,.paper .sol,.paper .key-item{overflow:hidden;scrollbar-width:none}
+.paper .p-body::-webkit-scrollbar,.paper .sol::-webkit-scrollbar,.paper .key-item::-webkit-scrollbar{display:none}
+.paper mjx-container svg{max-width:none}
+
+.sheet-credits{container-type:inline-size;display:flex;align-items:center;justify-content:space-between;
+  gap:4px;margin-top:20px;padding-top:9px;border-top:1.6px solid var(--pline);
+  font-size:clamp(3.8px,1.02vw,9px);color:var(--muted);line-height:1.4;font-weight:600;
+  width:100%;max-width:100%;white-space:nowrap}
+@supports (font-size:1cqi){.sheet-credits{font-size:clamp(3.8px,1.02cqi,9px)}}
+.sheet-credits span{flex:0 0 auto;white-space:nowrap;text-align:center}
+.sheet-credits span:first-child{text-align:left}.sheet-credits span:last-child{text-align:right}
+.empty{color:var(--muted);font-size:13px;padding:34px 0;text-align:center}
+.toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%) translateY(150px);
+  background:linear-gradient(120deg,#312e81,#6d28d9,#db2777);color:#fff;padding:11px 22px;border-radius:13px;
+  font-size:13px;font-weight:600;box-shadow:0 14px 34px rgba(0,0,0,.45);transition:.3s;z-index:9999;max-width:92vw;text-align:center}
+.toast.on{transform:translateX(-50%) translateY(0)}
+
+/* ================= Modal ยืนยันแทน confirm() ================= */
+.modal-backdrop{position:fixed;inset:0;background:rgba(10,14,28,.58);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+  display:none;align-items:center;justify-content:center;z-index:10000;padding:16px}
+.modal-backdrop.on{display:flex}
+.modal-card{background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:16px;
+  max-width:400px;width:100%;padding:20px 22px;box-shadow:var(--shadow)}
+.modal-card h4{margin:0 0 8px;font-size:16px;font-weight:700}
+.modal-card p{margin:0 0 18px;font-size:13.5px;color:var(--muted);line-height:1.55}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px}
+
+/* จอสัมผัส — พื้นที่แตะ ≥44px */
+@media(pointer:coarse){
+  .btn,.fopt,.seg,.tbox,.field input:not([type="range"]),.field select{min-height:44px}
+  @media(min-width:1081px){.hb{min-height:44px}}
+  .hb,.side-x,.pbtn,.mbtn,.chip button{position:relative}
+  @media(max-width:1080px){.hb::after{content:'';position:absolute;left:0;right:0;top:-10px;bottom:-10px}}
+  .side-x::after{content:'';position:absolute;top:-7px;right:-7px;bottom:-7px;left:-7px}
+  .pbtn::after{content:'';position:absolute;left:0;right:0;top:-8px;bottom:-8px}
+  .mbtn::after{content:'';position:absolute;left:0;right:0;top:-10px;bottom:-10px}
+  .chip button::after{content:'';position:absolute;top:-10px;right:-4px;bottom:-10px;left:-4px}
+}
+@media(hover:none){
+  .hb:hover,.btn:hover,.pbtn:hover,.fopt:hover,.tbox:hover{transform:none;filter:none}
+  .hb.solid:hover{background:linear-gradient(135deg,#fde047 0%,#f97316 100%);color:#1e1b4b}
+  .side-x:hover{background:var(--card);color:var(--ink);border-color:var(--line)}
+  .mbtn:hover{background:var(--soft);color:var(--ink2);border-color:color-mix(in srgb,var(--brand) 30%,var(--line))}
+  .hb:active{filter:brightness(1.12)}
+  .hb.solid:active{background:linear-gradient(135deg,#fef08a 0%,#fb923c 100%);color:#0f172a}
+  .side-x:active{background:#e11d48;color:#fff;border-color:#e11d48}
+  .mbtn:active{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-color:var(--brand)}
+  .btn:active,.pbtn:active{transform:translateY(1px);filter:brightness(1.1)}
+  .seg:not(.on):hover{border-color:var(--line)}
+  .tbox:not(.on):hover{border-color:color-mix(in srgb,var(--tc) 42%,var(--line));border-left-color:var(--tc)}
+  .fopt.cx:not(.on):hover,.fopt.fx:not(.on):hover{border-color:var(--c);filter:none}
+  .seg:not(.on):active{border-color:var(--brand)}
+  .tbox:not(.on):active{border-color:var(--tc)}
+  .fopt.cx:not(.on):active,.fopt.fx:not(.on):active{border-color:var(--c)}
+}
+@supports (-webkit-touch-callout:none){
+  .field input,.field select{font-size:16px}
+}
+.problem.p-break,.key.p-break{break-before:page!important;page-break-before:always!important}
+.problem[style*="--pfit"]{font-size:calc(14.5px * var(--pfit,1))!important;padding:calc(8px * var(--pfit,1)) calc(11px * var(--pfit,1))!important;line-height:calc(1.45 * var(--pfit,1))!important}
+.problem[style*="--pfit"] .p-head{margin-bottom:calc(3px * var(--pfit,1))!important}
+.problem[style*="--pfit"] .p-body{font-size:calc(15px * var(--pfit,1))!important;padding:0!important}
+.problem[style*="--pfit"] .sol{font-size:calc(13.5px * var(--pfit,1))!important;padding:calc(5px * var(--pfit,1)) 0 0!important;margin-top:calc(5px * var(--pfit,1))!important}
+.problem[style*="--pfit"] .sol .sol-h{margin-bottom:calc(6px * var(--pfit,1))!important;padding-bottom:calc(4px * var(--pfit,1))!important}
+.problem[style*="--pfit"] .sx,.problem[style*="--pfit"] .sx-col{gap:calc(6px * var(--pfit,1))!important}
+.problem[style*="--pfit"] .sx-box{padding:calc(6px * var(--pfit,1)) calc(9px * var(--pfit,1))!important}
+.problem[style*="--pfit"] .sx-rh{padding-bottom:calc(4px * var(--pfit,1))!important;margin-bottom:calc(3px * var(--pfit,1))!important}
+.problem[style*="--pfit"] mjx-container{font-size:calc(1em * var(--pfit,1))!important}
+.problem[style*="--pfit"] mjx-container[display="true"]{margin:calc(2px * var(--pfit,1)) 0!important}
+body.printing-mode{background:#fff!important;color:#0b1020!important}
+body.printing-mode .topbar,body.printing-mode .side,body.printing-mode .pbtn,body.printing-mode .toast,body.printing-mode .modal-backdrop,body.printing-mode .sheet-credits{display:none!important}
+body.printing-mode .layout{display:block!important;width:186mm!important;max-width:186mm!important;padding:0!important;margin:0 auto!important}
+body.printing-mode .main{display:block!important;width:186mm!important}
+body.printing-mode .paper{width:186mm!important;max-width:186mm!important;padding:0!important;border:0!important;box-shadow:none!important;background:#fff!important;color:#0b1020!important;--math-scale:1!important}
+body.printing-mode .problems:not(.c2),body.printing-mode.print-has-sol .problems,body.printing-mode.print-has-sol .problems.c2{display:block!important}
+body.printing-mode.print-has-sol .problems.c2>.problem{width:100%!important;flex:none!important}
+body.printing-mode:not(.print-has-sol) .problems.c2{display:flex!important;flex-wrap:wrap!important;gap:10px!important;align-items:stretch!important}
+body.printing-mode:not(.print-has-sol) .problems.c2>.problem{width:calc(50% - 5px)!important;flex:0 0 calc(50% - 5px)!important}
+body.printing-mode .problems:not(.c2) .problem,body.printing-mode.print-has-sol .problem{margin-bottom:10px!important}
+body.printing-mode.print-has-sol .wlines{display:none!important}
+@page{
+  size:A4 portrait;
+  margin:10mm 12mm 12mm 12mm;
+  @bottom-center{
+    content:"Copyright 2026 Assoc. Prof. Phayap Katchang, Ph.D., RMUTL Tak. All rights reserved.  •  Prompt : รศ.ดร.พายัพ เกตุชั่ง มทร.ล้านนา ตาก  •  AI Code Generator : Claude Opus 5  |  หน้า " counter(page) "/" counter(pages);
+    font-family:'Sarabun',sans-serif;font-size:6.3pt;font-weight:600;color:#334155;
+    width:100%;border-top:1.2px solid #cbd5e1;vertical-align:top;padding-top:1.5mm;white-space:nowrap;
+  }
+}
+@media print{
+  :root{color-scheme:light!important;
+    --bg:#fff;--bg2:#fff;--card:#fff;--paper:#fff;--ink:#0b1020;--ink2:#2a3150;
+    --muted:#5b6485;--line:#cfd6ec;--brand:#4338ca;--brand2:#7c3aed;--brand3:#c026d3;
+    --ok:#047857;--soft:#f6f8ff;--tagbg:#e6eafb;
+    --solline:#9fd9c2;--keybg:#f4fcf8;--keyline:#9fd9c2;
+    --pink:#0b1020;--pline:#b3bcd8}
+  *,*::before,*::after{box-shadow:none!important;text-shadow:none!important}
+  html,body{background:#fff!important;color:#0b1020!important;font-size:14.5px!important;overflow:visible!important}
+  .topbar,.side,.pbtn,.toast,.modal-backdrop{display:none!important}
+  .layout{display:block!important;width:100%!important;max-width:none!important;padding:0!important;margin:0!important}
+  .main{display:block!important;width:100%!important}
+  .paper{width:100%!important;max-width:none!important;padding:0!important;border:0!important;background:#fff!important;color:#0b1020!important;--math-scale:1!important}
+  .sheet-head{padding-bottom:7px!important;margin-bottom:8px!important;break-inside:avoid!important;break-after:avoid!important;page-break-after:avoid!important}
+  .orderline{margin:8px 0 9px!important;padding:5px 10px!important;break-after:avoid!important;page-break-after:avoid!important}
+  .rule-box{padding:4px 12px 6px!important;margin-bottom:9px!important;break-inside:avoid!important;break-after:avoid!important;page-break-after:avoid!important}
+  .problems:not(.c2),body.print-has-sol .problems,body.print-has-sol .problems.c2{display:block!important}
+  body.print-has-sol .problems.c2>.problem{width:100%!important;flex:none!important}
+  body:not(.print-has-sol) .problems.c2{display:flex!important;flex-wrap:wrap!important;gap:10px!important;align-items:stretch!important}
+  body:not(.print-has-sol) .problems.c2>.problem{width:calc(50% - 5px)!important;flex:0 0 calc(50% - 5px)!important}
+  .problems:not(.c2) .problem,body.print-has-sol .problem{margin-bottom:10px!important}
+  .problems>.problem:first-child{break-before:avoid!important;page-break-before:avoid!important}
+  body.print-has-sol .wlines{display:none!important}
+  .problem{background:#fff!important;break-inside:avoid!important;page-break-inside:avoid!important}
+  .p-head,.sol-h,.sx-rh{break-after:avoid!important;page-break-after:avoid!important}
+  .sol .sol-badge{background:#047857!important;color:#fff!important}
+  .sol .sx-sub{background:#f5f8ff!important;border-color:#bfdbfe!important;border-left-color:#2563eb!important}
+  .sol .sx-calc{background:#faf5ff!important;border-color:#e9d5ff!important;border-left-color:#7c3aed!important}
+  .sol .sx-ans{background:#f0fdf4!important;border-color:#9fd9c2!important;border-left-color:#047857!important}
+  .sol .sx-ref{background:#f0f9ff!important;border-color:#bae6fd!important;border-left-color:#0284c7!important}
+  .key-item{background:#f7fdfa!important;break-inside:avoid!important;page-break-inside:avoid!important}
+  .sheet-credits{display:none!important}
+}
+</style>
+
+<style>
+/* ===== ปุ่มบ้านหน้าหัวเรื่อง (ใช้ได้ทุกไฟล์) ===== */
+.rh-titlewrap{
+  display:flex; align-items:center; gap:12px;
+  min-width:0; flex:1 1 auto;            /* ยืดเต็มพื้นที่ ดันปุ่มเครื่องมือไปชิดขวา */
+}
+.rh-titlewrap .app-title,
+.rh-titlewrap .apptitle{min-width:0; flex:1 1 auto}
+
+.rh-home{
+  display:inline-flex !important; align-items:center; justify-content:center;
+  flex:0 0 auto; width:48px; height:48px; margin:0; padding:0;
+  border-radius:50%; box-sizing:border-box;
+  color:inherit; text-decoration:none;
+  background:rgba(255,255,255,.14);
+  border:1.5px solid rgba(255,255,255,.35);
+  -webkit-tap-highlight-color:transparent; cursor:pointer;
+  transition:transform .3s cubic-bezier(.2,.8,.2,1),background .3s,border-color .3s,box-shadow .3s;
+}
+.rh-home svg{width:28px !important;height:28px !important;display:block;flex-shrink:0}
+@media (hover:hover) and (pointer:fine){
+  .rh-home:hover{transform:translateY(-2px) scale(1.06);background:rgba(255,255,255,.26);border-color:#fff;box-shadow:0 8px 20px -6px rgba(0,0,0,.45)}
+}
+.rh-home:active{transform:scale(.92)}
+.rh-home:focus-visible{outline:3px solid #22d3ee;outline-offset:3px}
+
+/* ไฟล์ปริพันธ์ (.titlebar) เปลี่ยนเป็น 2 แถวที่ 900px */
+@media screen and (max-width:899.98px){
+  .titlebar .rh-titlewrap{width:100%;justify-content:center;gap:8px}
+  .titlebar .rh-titlewrap .apptitle{width:auto;flex:0 1 auto}
+}
+/* ไฟล์อนุพันธ์ (.hrow) เปลี่ยนเป็น 2 แถวที่ 700px */
+@media screen and (max-width:700px){
+  .rh-titlewrap{width:100%;justify-content:center;gap:8px}
+  .rh-titlewrap .app-title,
+  .rh-titlewrap .apptitle{width:auto;flex:0 1 auto}
+  .rh-home{width:38px;height:38px}
+  .rh-home svg{width:22px !important;height:22px !important}
+}
+@media screen and (max-width:360px){
+  .rh-home{width:34px;height:34px}
+  .rh-home svg{width:19px !important;height:19px !important}
+}
+@media print{ .rh-home{display:none !important} }
+</style>
+
+</head>
+<body>
+
+<header class="topbar" id="topbar">
+  <div class="hrow">
+    <div class="rh-titlewrap">
+  <a class="rh-home" href="../index.html" aria-label="กลับหน้าหลัก" title="กลับหน้าหลัก">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 10.2 12 3l9 7.2V20a1 1 0 0 1-1 1h-5v-6.5H9V21H4a1 1 0 0 1-1-1z"/>
+    </svg>
+  </a>
+    <div class="htitle">
+      <h1>การหาค่าอนุพันธ์ของสูตร <span class="fml" id="fLine">\( \dfrac{\text{d}u^{n}}{\text{d}x} \)</span></h1>
+    </div>
+    </div>
+    <div class="hbtns">
+      <button class="hb solid" type="button" id="btnGen" onclick="generate(true)"><span class="ico">🎲</span> <span class="lbl">สุ่มโจทย์</span></button>
+      <button class="hb" type="button" id="btnSol" onclick="toggleAll()"><span class="ico" id="tgIcon">👁️</span> <span class="lbl" id="tgLabel">แสดงเฉลย</span></button>
+      <button class="hb" type="button" onclick="doPrint()"><span class="ico">🖨️</span> <span class="lbl">พิมพ์</span></button>
+      <button class="hb" type="button" onclick="toggleTheme()"><span class="ico" id="thIcon">🌙</span> <span class="lbl" id="thLabel">มืด</span></button>
+      <button class="hb" type="button" id="btnSide" onclick="toggleSide()" aria-controls="side" aria-expanded="true">
+        <span class="ico" id="sdIcon">✕</span> <span class="lbl" id="sdLabel">ปิดตั้งค่า</span></button>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+
+  <aside class="side" id="side">
+    <div class="side-card">
+      <div class="side-top">
+        <span>⚙️ การตั้งค่าแบบฝึกหัด</span>
+        <button type="button" class="side-x" onclick="setSide(false)" title="ปิดหน้าต่างการตั้งค่า" aria-label="ปิดหน้าต่างการตั้งค่า">✕</button>
+      </div>
+      <div class="side-body">
+
+        <!-- 1. รูปแบบเลขชี้กำลังของ u -->
+        <div class="sec">
+          <h3><span class="dot"></span> 1. รูปแบบเลขชี้กำลังของ \( u \)</h3>
+          <div class="mini-row">
+            <button type="button" class="mbtn" onclick="setGroup('forms',true)">✅ เลือกทั้งหมด</button>
+            <button type="button" class="mbtn" onclick="setGroup('forms',false)">⬜ ล้างทั้งหมด</button>
+          </div>
+          <div class="optlist forms-grid" id="forms">
+            <label class="fopt fx on" data-f="pow"><input type="checkbox" checked>
+              <span class="fsym">\( u^{n} \)</span></label>
+            <label class="fopt fx on" data-f="recip"><input type="checkbox" checked>
+              <span class="fsym">\( \dfrac{1}{u^{n}} \)</span></label>
+            <label class="fopt fx on" data-f="root"><input type="checkbox" checked>
+              <span class="fsym">\( \sqrt[m]{u^{n}} \)</span></label>
+            <label class="fopt fx on" data-f="recroot"><input type="checkbox" checked>
+              <span class="fsym">\( \dfrac{1}{\sqrt[m]{u^{n}}} \)</span></label>
+          </div>
+          <div class="tlist">
+            <label class="tbox">
+              <span class="tlbl">มีค่าคงที่คูณโจทย์</span>
+              <input type="checkbox" id="mulConst">
+              <span class="tsw"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 2. ชนิดของฟังก์ชัน u(x) -->
+        <div class="sec">
+          <h3><span class="dot"></span> 2. ชนิดของฟังก์ชัน \( u(x) \)</h3>
+          <div class="mini-row">
+            <button type="button" class="mbtn" onclick="setGroup('cats',true)">✅ เลือกทั้งหมด</button>
+            <button type="button" class="mbtn" onclick="setGroup('cats',false)">⬜ ล้างทั้งหมด</button>
+          </div>
+          <div class="optlist" id="cats">
+            <label class="fopt cx on" data-k="poly"><input type="checkbox" checked>
+              <span class="fsym">\( x^{k} \)</span>
+              <span class="ftxt">ฟังก์ชันเอกนาม / พหุนาม</span></label>
+            <label class="fopt cx" data-k="exp"><input type="checkbox">
+              <span class="fsym">\( e^{x} \)</span>
+              <span class="ftxt">ฟังก์ชันเอกซ์โพเนนเชียล</span></label>
+            <label class="fopt cx" data-k="log"><input type="checkbox">
+              <span class="fsym">\( \ln x \)</span>
+              <span class="ftxt">ฟังก์ชันลอการิทึม</span></label>
+            <label class="fopt cx" data-k="trig"><input type="checkbox">
+              <span class="fsym">\( \sin x \)</span>
+              <span class="ftxt">ฟังก์ชันตรีโกณมิติ</span></label>
+            <label class="fopt cx" data-k="arc"><input type="checkbox">
+              <span class="fsym">\( \sin^{-1} x \)</span>
+              <span class="ftxt">ฟังก์ชันตรีโกณมิติผกผัน</span></label>
+            <label class="fopt cx" data-k="hyp"><input type="checkbox">
+              <span class="fsym">\( \sinh x \)</span>
+              <span class="ftxt">ฟังก์ชันไฮเปอร์โบลิก</span></label>
+          </div>
+          <div style="margin-top:11px">
+            <span class="sub-lab">รูปแบบฟังก์ชันตรีโกณมิติผกผัน</span>
+            <div class="segbtns" id="arcStyle" role="radiogroup" aria-label="รูปแบบฟังก์ชันตรีโกณมิติผกผัน">
+              <label class="seg"><input type="radio" name="arcStyle" value="arc">
+                <span class="sg1">\( \arcsin x \)</span></label>
+              <label class="seg on"><input type="radio" name="arcStyle" value="inv" checked>
+                <span class="sg1">\( \sin^{-1} x \)</span></label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. ตั้งค่าชุดแบบฝึกหัด -->
+        <div class="sec">
+          <h3><span class="dot"></span> 3. ตั้งค่าชุดแบบฝึกหัด</h3>
+          <div class="grid">
+            <div class="field wide"><label>วิชา</label><input type="text" id="subject" value="แคลคูลัสมูลฐานสำหรับวิศวกร"></div>
+            <div class="field wide"><label>อาจารย์</label><input type="text" id="teacher" value="รศ.ดร.พายัพ เกตุชั่ง"></div>
+          </div>
+          <div class="tlist">
+            <label class="tbox">
+              <span class="tlbl">แสดงชื่อแบบฝึกหัด</span>
+              <input type="checkbox" id="showTitle" checked>
+              <span class="tsw"></span>
+            </label>
+            <label class="tbox">
+              <span class="tlbl">แสดงวิชา อาจารย์</span>
+              <input type="checkbox" id="showSubTch" checked>
+              <span class="tsw"></span>
+            </label>
+            <label class="tbox">
+              <span class="tlbl">แสดงข้อมูลผู้เรียน</span>
+              <input type="checkbox" id="showStudent" checked>
+              <span class="tsw"></span>
+            </label>
+            <label class="tbox">
+              <span class="tlbl">แสดงสูตร</span>
+              <input type="checkbox" id="showRule" checked>
+              <span class="tsw"></span>
+            </label>
+            <label class="tbox">
+              <span class="tlbl">แสดงชนิดและรูปแบบกำลังของ \( u \)</span>
+              <input type="checkbox" id="showTags" checked>
+              <span class="tsw"></span>
+            </label>
+            <label class="tbox">
+              <span class="tlbl">เว้นบรรทัดแสดงวิธีทำ</span>
+              <input type="checkbox" id="workspace">
+              <span class="tsw"></span>
+            </label>
+            <div class="sub-ws" id="wsSubWrap" style="display:none">
+              <div class="field"><label>จำนวนบรรทัด</label><input type="number" id="wLines" min="1" max="15" step="1" value="2"></div>
+              <div class="field"><label>รูปแบบเส้นบรรทัด</label>
+                <select id="wStyle">
+                  <option value="dotted" selected>เส้นประจุด</option>
+                  <option value="dashed">เส้นประขีด</option>
+                  <option value="solid">เส้นทึบ</option>
+                  <option value="blank">เว้นว่าง (ไม่มีเส้น)</option>
+                </select>
+              </div>
+            </div>
+            <label class="tbox">
+              <span class="tlbl">แสดงเฉลยท้ายแบบฝึกหัด</span>
+              <input type="checkbox" id="withKey" checked>
+              <span class="tsw"></span>
+            </label>
+            <label class="tbox" id="solColsWrap">
+              <span class="tlbl">แสดงวิธีทำแบบ 2 คอลัมน์</span>
+              <input type="checkbox" id="solCols2" checked>
+              <span class="tsw"></span>
+            </label>
+          </div>
+          <div class="grid" style="margin-top:10px">
+            <div class="field"><label>จำนวนข้อ</label><input type="number" id="count" min="1" max="80" step="1" value="10"></div>
+            <div class="field" id="colsWrap"><label>คอลัมน์</label><select id="cols"><option value="1" selected>1 คอลัมน์</option><option value="2">2 คอลัมน์</option></select></div>
+            <div class="field wide" style="margin-top:2px">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+                <label style="margin:0;font-size:11.4px;font-weight:700;color:var(--muted)">ขนาดตัวอักษรคณิตศาสตร์ (หน้าจอ)</label>
+                <span id="mathScaleVal" style="font-size:11.5px;font-weight:700;color:var(--brand)">100%</span>
+              </div>
+              <input type="range" id="mathScale" min="80" max="140" step="5" value="100" style="width:100%;accent-color:var(--brand);cursor:pointer;padding:0;height:6px;min-height:0">
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. บันทึกชุดแบบฝึกหัด -->
+        <div class="sec">
+          <h3><span class="dot"></span> 4. บันทึกชุดแบบฝึกหัด</h3>
+          <div class="field wide"><label>ชื่อชุดที่ต้องการบันทึก</label><input type="text" id="setName" placeholder="แบบฝึกหัดชุดที่ 1" maxlength="60"></div>
+          <div class="btn-row2">
+            <button class="btn btn-save" type="button" onclick="saveSet()">💾 บันทึก</button>
+            <button class="btn btn-clear" type="button" onclick="clearAll()">🗑️ ล้างบันทึกทั้งหมด</button>
+          </div>
+          <div class="saved-list" id="savedList"></div>
+        </div>
+
+        <!-- 5. คืนค่าเริ่มต้นทั้งหมด -->
+        <div class="sec">
+          <button class="btn btn-reset" type="button" onclick="askResetDefaults()">🔄 คืนค่าเริ่มต้นทั้งหมด</button>
+        </div>
+
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="paper" id="paper">
+      <div class="sheet-head" id="sheetHead">
+        <div class="h-title" id="pTopic">การหาค่าอนุพันธ์ของสูตร \( \dfrac{\text{d}u^{n}}{\text{d}x} \)</div>
+        <div class="h-sub" id="pSubRow"><span id="pSubject"></span><span id="pTeacher"></span></div>
+        <div id="pStudentRows">
+          <div class="meta-row">
+            <span class="it g5"><b>ชื่อ–สกุล</b><i class="fill"></i></span>
+            <span class="it g1"><b>เลขที่</b><i class="fill"></i></span>
+            <span class="it g1"><b>ชั้นปีที่</b><i class="fill"></i></span>
+          </div>
+          <div class="meta-row">
+            <span class="it g3"><b>คณะ</b><i class="fill"></i></span>
+            <span class="it g4"><b>สาขาวิชา</b><i class="fill"></i></span>
+            <span class="it g1"><b>Sec</b><i class="fill"></i></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="orderline" id="pOrder">จงหาอนุพันธ์ของฟังก์ชันต่อไปนี้</div>
+      <div class="rule-box" id="ruleBox">
+        <div class="cap">สูตรที่ใช้</div>
+        \[ \frac{\text{d}u^{n}}{\text{d}x}=n u^{n-1}\,\frac{\text{d}u}{\text{d}x} \]
+      </div>
+      <div class="problems" id="problems"><div class="empty">กด “🎲 สุ่มโจทย์” เพื่อเริ่มสร้างแบบฝึกหัด</div></div>
+      <div class="key hide" id="key">
+        <h3>🔑 เฉลย</h3>
+        <div class="key-grid" id="keyGrid"></div>
+      </div>
+      <div class="sheet-credits">
+        <span>Copyright 2026 Assoc. Prof. Phayap Katchang, Ph.D., RMUTL Tak. All rights reserved.</span>
+        <span>Prompt : รศ.ดร.พายัพ เกตุชั่ง มทร.ล้านนา ตาก</span>
+        <span>AI Code Generator : Claude Opus 5</span>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="modal-card">
+    <h4 id="confirmTitle">🗑️ ยืนยันการล้างบันทึก</h4>
+    <p id="confirmMsg">ต้องการลบบันทึกชุดแบบฝึกหัดทั้งหมดที่บันทึกไว้ใช่หรือไม่?</p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" onclick="closeConfirmModal()">ยกเลิก</button>
+      <button type="button" class="btn btn-clear" id="confirmOkBtn" onclick="runModalConfirm()">ยืนยัน</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* ============ ตัวสุ่มกำหนด seed ได้ ============ */
+let RANDFN=Math.random;
+function srand(seed){let s=seed>>>0;return function(){s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
+const rnd=()=>RANDFN();
+const RND=(a,b)=>Math.floor(rnd()*(b-a+1))+a;
+const pick=a=>a[Math.floor(rnd()*a.length)];
+
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b];}return a||1;};
+const sg=b=>b>=0?`+ ${b}`:`- ${Math.abs(b)}`;
+const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,m=>ESC_MAP[m]);
+const DOM_CACHE=Object.create(null);
+const $=id=>{const el=DOM_CACHE[id];if(el&&el.isConnected)return el;return(DOM_CACHE[id]=document.getElementById(id));};
+const ARCSTYLES=['arc','inv'];
+const SHEET_ORDER='จงหาอนุพันธ์ของฟังก์ชันต่อไปนี้';
+
+const DUDX='\\dfrac{\\mathrm{d}u}{\\mathrm{d}x}';
+
+function numVal(id,def,lo,hi){
+  const el=$(id);if(!el)return def;
+  let v=parseInt(el.value,10);
+  if(!Number.isFinite(v))v=def;
+  v=Math.min(hi,Math.max(lo,v));
+  if(document.activeElement!==el&&String(v)!==el.value)el.value=v;
+  return v;
+}
+const ARC_RADIOS=[...document.querySelectorAll('#arcStyle input')];
+function getArcStyle(){
+  for(let i=0;i<ARC_RADIOS.length;i++)if(ARC_RADIOS[i].checked&&ARCSTYLES.indexOf(ARC_RADIOS[i].value)>=0)return ARC_RADIOS[i].value;
+  return 'inv';
+}
+function setArcStyle(val){
+  const v=ARCSTYLES.indexOf(val)>=0?val:'inv';
+  for(let i=0;i<ARC_RADIOS.length;i++)ARC_RADIOS[i].checked=(ARC_RADIOS[i].value===v);
+}
+
+/* ---- ชื่อฟังก์ชัน : อาร์กิวเมนต์ตัวเดียวไม่ใส่วงเล็บ ---- */
+const simpleArg=a=>/^[a-zA-Z]$/.test(a);
+const FN=(n,a)=>simpleArg(a)?`\\${n} ${a}`:`\\${n}\\left(${a}\\right)`;
+const FNP=(n,e,a)=>simpleArg(a)?`\\${n}^{${e}} ${a}`:`\\${n}^{${e}}\\left(${a}\\right)`;
+const OP=(n,a)=>simpleArg(a)?`\\operatorname{${n}} ${a}`:`\\operatorname{${n}}\\left(${a}\\right)`;
+const OPP=(n,e,a)=>simpleArg(a)?`\\operatorname{${n}}^{${e}} ${a}`:`\\operatorname{${n}}^{${e}}\\left(${a}\\right)`;
+let ARC_STYLE='inv';
+function AFN(b,a){
+  if(ARC_STYLE==='inv')return simpleArg(a)?`\\${b}^{-1} ${a}`:`\\${b}^{-1}\\left(${a}\\right)`;
+  if(b==='sec')return OP('arcsec',a);
+  return simpleArg(a)?`\\arc${b} ${a}`:`\\arc${b}\\left(${a}\\right)`;
+}
+
+/* ============ ตัวช่วย LaTeX ============ */
+function mf(num,den,sym=''){if(den<0){num=-num;den=-den;}const g=gcd(num,den);return{num:num/g,den:den/g,sym};}
+function fx(f){const s=f.num<0?'-':'',a=Math.abs(f.num);
+  if(f.den===1&&!f.sym)return a===1?s:s+a;
+  const d=f.sym?(f.den===1?f.sym:f.den+f.sym):String(f.den);
+  return s+'\\frac{'+a+'}{'+d+'}';}
+function reduce(p,q){if(q<0){p=-p;q=-q;}const g=gcd(p,q);return[p/g,q/g];}
+const expTex=(P,Q)=>Q===1?String(P):(P<0?'-':'')+`\\frac{${Math.abs(P)}}{${Q}}`;
+const coefLead=fs=>fs===''?'':(fs==='-'?'-':fs+'\\,');
+
+function needsParen(s){
+  let d=0;
+  for(let i=0;i<s.length;i++){
+    if(s.startsWith('\\left',i)){d++;i+=4;continue;}
+    if(s.startsWith('\\right',i)){d--;i+=5;continue;}
+    const ch=s[i];
+    if(ch==='\\'){let j=i+1;while(j<s.length&&/[a-zA-Z]/.test(s[j]))j++;i=Math.max(i,j-1);continue;}
+    if(ch==='{'||ch==='('||ch==='['){d++;continue;}
+    if(ch==='}'||ch===')'||ch===']'){d--;continue;}
+    if(d<=0&&i>0&&(ch==='+'||ch==='-'))return true;
+  }
+  return false;
+}
+function joinMul(parts){
+  const a=parts.filter(s=>s&&s!=='1');
+  if(!a.length)return '1';
+  if(a.length===1)return a[0];
+  return a.map(s=>needsParen(s)?`\\left(${s}\\right)`:s).join('\\,');
+}
+const fracTex=(n,d)=>(d==='1'||!d)?n:`\\frac{${n}}{${d}}`;
+const powOf=(g,e)=>e===1?g.u:(g.pw?g.pw(e):`\\left(${g.u}\\right)^{${e}}`);
+const radical=(inner,q)=>q===2?`\\sqrt{${inner}}`:`\\sqrt[${q}]{${inner}}`;
+const powOfParen=(g,e)=>e===1?g.u:`\\left(${g.u}\\right)^{${e}}`;
+function termTex(g,P,Q,style){
+  if(style==='exp'){
+    if(P===1&&Q===1)return{num:g.u,den:'1'};
+    const e=expTex(P,Q);
+    return{num:`\\left(${g.u}\\right)^{${e}}`,den:'1'};}
+  if(style==='radParen'){
+    if(Q===1)return P>0?{num:powOfParen(g,P),den:'1'}:{num:'1',den:powOfParen(g,-P)};
+    const rad=radical(powOfParen(g,Math.abs(P)),Q);
+    return P>0?{num:rad,den:'1'}:{num:'1',den:rad};
+  }
+  if(Q===1)return P>0?{num:powOf(g,P),den:'1'}:{num:'1',den:powOf(g,-P)};
+  const rad=radical(powOf(g,Math.abs(P)),Q);
+  return P>0?{num:rad,den:'1'}:{num:'1',den:rad};
+}
+function wrapSumTex(s,den){
+  return((den==='1'||!den)&&needsParen(s))?`\\left(${s}\\right)`:s;
+}
+
+/* ============ ตัวสร้างฟังก์ชัน u(x) (รองรับการระบุ subType เพื่อไม่ให้สุ่มซ้ำแบบเดิม) ============ */
+const GEN_COUNT={poly:4,exp:4,log:4,trig:6,arc:6,hyp:5};
+const GEN={
+  poly(fSub){
+    const t=fSub||RND(1,4);
+    if(t===1){const k=RND(2,3),a=RND(1,4),b=RND(1,7)*pick([1,-1]),c=pick([a*k,a*k,RND(2,8)]);
+      const xp=k-1===1?'x':`x^{${k-1}}`;
+      return{sub:t,u:`${a===1?'':a}x^{${k}} ${sg(b)}`,du:`${a*k}${xp}`,rest:{num:`${c===1?'':c}${xp}`},f:mf(c,a*k)};}
+    if(t===2){const a=RND(2,6),b=RND(1,9)*pick([1,-1]),c=pick([1,1,RND(2,6)]);
+      return{sub:t,u:`${a}x ${sg(b)}`,du:`${a}`,rest:{num:c===1?'':String(c)},f:mf(c,a)};}
+    if(t===3){const b=RND(2,6)*pick([1,-1]),c=RND(1,9)*pick([1,-1]);
+      return{sub:t,u:`x^{2} ${sg(b)}x ${sg(c)}`,du:`2x ${sg(b)}`,rest:{num:`2x ${sg(b)}`},f:mf(1,1)};}
+    const b=RND(1,5);
+    return{sub:4,u:`\\sqrt{x} + ${b}`,du:`\\dfrac{1}{2\\sqrt{x}}`,rest:{den:`\\sqrt{x}`},f:mf(2,1)};
+  },
+  exp(fSub){
+    const t=fSub||RND(1,4);
+    if(t===1){const a=RND(1,4),b=RND(1,6)*pick([1,-1]),ax=a===1?'x':`${a}x`;
+      return{sub:t,u:`e^{${ax}} ${sg(b)}`,du:`${a===1?'':a}e^{${ax}}`,rest:{num:`e^{${ax}}`},f:mf(1,a)};}
+    if(t===2){const b=RND(1,5);
+      return{sub:t,u:`${b} - e^{-x}`,du:`e^{-x}`,rest:{num:`e^{-x}`},f:mf(1,1)};}
+    if(t===3){const a=pick([2,3,5]),c=RND(1,6);
+      return{sub:t,u:`${a}^{x} + ${c}`,du:`${a}^{x}\\ln ${a}`,rest:{num:`${a}^{x}`},f:mf(1,1,`\\ln ${a}`)};}
+    const b=RND(1,5);
+    return{sub:4,u:`e^{x^{2}} + ${b}`,du:`2xe^{x^{2}}`,rest:{num:`xe^{x^{2}}`},f:mf(1,2)};
+  },
+  log(fSub){
+    const t=fSub||RND(1,4);
+    if(t===1)return{sub:t,u:`\\ln x`,pw:e=>`\\ln^{${e}} x`,du:`\\dfrac{1}{x}`,rest:{den:`x`},f:mf(1,1)};
+    if(t===2){const a=RND(2,5),b=RND(1,7);
+      return{sub:t,u:`\\ln\\left(${a}x + ${b}\\right)`,pw:e=>`\\ln^{${e}}\\left(${a}x + ${b}\\right)`,
+             du:`\\dfrac{${a}}{${a}x + ${b}}`,rest:{den:`${a}x + ${b}`},f:mf(1,a)};}
+    if(t===3){const a=RND(1,6),b=RND(2,5);
+      return{sub:t,u:`${a} + ${b}\\ln x`,du:`\\dfrac{${b}}{x}`,rest:{den:`x`},f:mf(1,b)};}
+    const c=RND(1,4);
+    return{sub:4,u:`\\ln\\left(x^{2} + ${c}\\right)`,pw:e=>`\\ln^{${e}}\\left(x^{2} + ${c}\\right)`,
+           du:`\\dfrac{2x}{x^{2} + ${c}}`,rest:{num:`x`,den:`x^{2} + ${c}`},f:mf(1,2)};
+  },
+  trig(fSub){
+    const t=fSub||RND(1,6),a=RND(1,4),ax=a===1?'x':`${a}x`;
+    if(t===1)return{sub:t,u:FN('sin',ax),pw:e=>FNP('sin',e,ax),du:`${a===1?'':a}${FN('cos',ax)}`,rest:{num:FN('cos',ax)},f:mf(1,a)};
+    if(t===2)return{sub:t,u:FN('cos',ax),pw:e=>FNP('cos',e,ax),du:`-${a===1?'':a}${FN('sin',ax)}`,rest:{num:FN('sin',ax)},f:mf(-1,a)};
+    if(t===3)return{sub:t,u:FN('tan',ax),pw:e=>FNP('tan',e,ax),du:`${a===1?'':a}${FNP('sec',2,ax)}`,rest:{num:FNP('sec',2,ax)},f:mf(1,a)};
+    if(t===4)return{sub:t,u:FN('sec','x'),pw:e=>FNP('sec',e,'x'),du:`${FN('sec','x')}\\,${FN('tan','x')}`,
+      rest:{num:`${FN('sec','x')}\\,${FN('tan','x')}`},f:mf(1,1)};
+    if(t===5){const b=RND(1,5);return{sub:t,u:`${b} + ${FN('sin','x')}`,du:FN('cos','x'),rest:{num:FN('cos','x')},f:mf(1,1)};}
+    const b=RND(1,5),c=RND(2,4);
+    return{sub:6,u:`${b} + ${c}${FN('cos','x')}`,du:`-${c}${FN('sin','x')}`,rest:{num:FN('sin','x')},f:mf(-1,c)};
+  },
+  arc(fSub){
+    const t=fSub||RND(1,6);
+    if(t===1)return{sub:t,u:AFN('sin','x'),du:`\\dfrac{1}{\\sqrt{1-x^{2}}}`,rest:{den:`\\sqrt{1-x^{2}}`},f:mf(1,1)};
+    if(t===2)return{sub:t,u:AFN('tan','x'),du:`\\dfrac{1}{x^{2}+1}`,rest:{den:`x^{2}+1`},f:mf(1,1)};
+    if(t===3)return{sub:t,u:AFN('cos','x'),du:`-\\dfrac{1}{\\sqrt{1-x^{2}}}`,rest:{den:`\\sqrt{1-x^{2}}`},f:mf(-1,1)};
+    if(t===4){const a=RND(2,5);return{sub:t,u:AFN('tan',`${a}x`),du:`\\dfrac{${a}}{${a*a}x^{2}+1}`,
+      rest:{den:`${a*a}x^{2}+1`},f:mf(1,a)};}
+    if(t===5){const a=RND(2,5);return{sub:t,u:AFN('sin',`\\dfrac{x}{${a}}`),du:`\\dfrac{1}{\\sqrt{${a*a}-x^{2}}}`,
+      rest:{den:`\\sqrt{${a*a}-x^{2}}`},f:mf(1,1)};}
+    return{sub:6,u:AFN('sec','x'),du:`\\dfrac{1}{|x|\\sqrt{x^{2}-1}}`,rest:{den:`|x|\\sqrt{x^{2}-1}`},f:mf(1,1)};
+  },
+  hyp(fSub){
+    const t=fSub||RND(1,5),a=RND(1,3),ax=a===1?'x':`${a}x`;
+    if(t===1)return{sub:t,u:FN('sinh',ax),pw:e=>FNP('sinh',e,ax),du:`${a===1?'':a}${FN('cosh',ax)}`,rest:{num:FN('cosh',ax)},f:mf(1,a)};
+    if(t===2)return{sub:t,u:FN('cosh',ax),pw:e=>FNP('cosh',e,ax),du:`${a===1?'':a}${FN('sinh',ax)}`,rest:{num:FN('sinh',ax)},f:mf(1,a)};
+    if(t===3)return{sub:t,u:FN('tanh','x'),pw:e=>FNP('tanh',e,'x'),du:OPP('sech',2,'x'),rest:{num:OPP('sech',2,'x')},f:mf(1,1)};
+    if(t===4){const b=RND(1,5);return{sub:t,u:`${b} + ${FN('cosh','x')}`,du:FN('sinh','x'),rest:{num:FN('sinh','x')},f:mf(1,1)};}
+    return{sub:5,u:FN('coth','x'),pw:e=>FNP('coth',e,'x'),du:`-${OPP('csch',2,'x')}`,rest:{num:OPP('csch',2,'x')},f:mf(-1,1)};
+  }
+};
+
+const LABEL={poly:'พหุนาม',exp:'เอกซ์โพเนนเชียล',log:'ลอการิทึม',trig:'ตรีโกณมิติ',arc:'ตรีโกณมิติผกผัน',hyp:'ไฮเปอร์โบลิก'};
+const FORMKEYS=['pow','recip','root','recroot'];
+
+const ROOT_PAIRS=(()=>{
+  const out=[];
+  for(let m=2;m<=9;m++)for(let n=1;n<=9;n++)if(gcd(m,n)===1)out.push([m,n]);
+  return out;
+})();
+const rootPair=()=>pick(ROOT_PAIRS);
+function drawExp(form){
+  if(form==='pow'){const n=RND(2,9);return{P:n,Q:1,tag:`\\( u^{n} \\cdot n = ${n} \\)`};}
+  if(form==='recip'){const n=RND(2,9);return{P:-n,Q:1,tag:`\\( \\dfrac{1}{u^{n}} \\cdot n = ${n} \\)`};}
+  const[m,n]=rootPair();
+  const fTex=(form==='root')?'\\sqrt[m]{u^{n}}':'\\dfrac{1}{\\sqrt[m]{u^{n}}}';
+  return{P:(form==='root'?n:-n),Q:m,tag:`\\( ${fTex} \\cdot m = ${m},\\, n = ${n} \\)`};
+}
+const RE_TAG_POW=/^uⁿ\s*·\s*n\s*=\s*(\d+)$/;
+const RE_TAG_REC=/^1\/uⁿ\s*·\s*n\s*=\s*(\d+)$/;
+const RE_TAG_RT=/^ᵐ√\(uⁿ\)\s*·\s*m\s*=\s*(\d+),\s*n\s*=\s*(\d+)$/;
+const RE_TAG_RRT=/^1\/ᵐ√\(uⁿ\)\s*·\s*m\s*=\s*(\d+),\s*n\s*=\s*(\d+)$/;
+function formatTagHTML(tag){
+  const s=String(tag||'');
+  if(s.startsWith('\\('))return s;
+  let m;
+  if((m=s.match(RE_TAG_POW)))return `\\( u^{n} \\cdot n = ${m[1]} \\)`;
+  if((m=s.match(RE_TAG_REC)))return `\\( \\dfrac{1}{u^{n}} \\cdot n = ${m[1]} \\)`;
+  if((m=s.match(RE_TAG_RT)))return `\\( \\sqrt[m]{u^{n}} \\cdot m = ${m[1]},\\, n = ${m[2]} \\)`;
+  if((m=s.match(RE_TAG_RRT)))return `\\( \\dfrac{1}{\\sqrt[m]{u^{n}}} \\cdot m = ${m[1]},\\, n = ${m[2]} \\)`;
+  return esc(s);
+}
+function applyMulConst(g,c){
+  g.k=(c&&c.mulConst)?RND(2,9)*pick([1,-1]):1;
+  return g;
+}
+
+/* ============ แยกองค์ประกอบอนุพันธ์ du/dx เพื่อคูณสัมประสิทธิ์ ============ */
+const RE_DU_QUAD=/^2x ([+-]) (\d+)$/;
+const RE_DU_LEAD=/^(\d+)(?!\^)/;
+function parseDuInfo(g){
+  const rn=(g.rest&&g.rest.num)||'',rd=(g.rest&&g.rest.den)||'';
+  const mQuad=g.du.match(RE_DU_QUAD);
+  if(mQuad){
+    const s=mQuad[1],b=+mQuad[2];
+    return{sgn:1,cNum:1,cDen:1,sym:'',varNum:`2x ${s} ${b}`,varDen:'',quad:{s,b},secCombine:false};
+  }
+  if(g.u==='\\sec x'&&rn==='\\sec x\\,\\tan x'){
+    return{sgn:1,cNum:1,cDen:1,sym:'',varNum:'\\tan x',varDen:'',quad:null,secCombine:true};
+  }
+  const sgn=g.f.num<0?-1:1;
+  const lead=rn.match(RE_DU_LEAD);
+  const oldC=lead?(+lead[1]):1;
+  const baseRn=lead?rn.slice(lead[1].length):rn;
+  const g0=gcd(Math.abs(g.f.num),g.f.den*oldC)||1;
+  const cNum=(g.f.den*oldC)/g0;
+  const cDen=Math.abs(g.f.num)/g0;
+  return{sgn,cNum,cDen,sym:g.f.sym||'',varNum:baseRn,varDen:rd,quad:null,secCombine:false};
+}
+
+function formatCoefTerm(c,term){
+  const sign=c.num<0?'-':'',cn=Math.abs(c.num),cd=c.den;
+  const nParts=[cn===1?'':String(cn),term.num,c.sym||''];
+  const dParts=[cd===1?'':String(cd),term.den];
+  const n=joinMul(nParts),d=joinMul(dParts);
+  return sign+fracTex(wrapSumTex(n,d),d);
+}
+
+function assembleDerivAns(cf,uTerm,duInfo){
+  const sign=cf.num<0?'-':'';
+  const cn=Math.abs(cf.num),cd=cf.den;
+  let numParts=[],denParts=[];
+  if(cd>1)denParts.push(String(cd));
+  if(duInfo.quad){
+    const s=duInfo.quad.s,b=duInfo.quad.b;
+    const cStr=cn===1?'':String(cn);
+    const poly=`2x ${s} ${b}`;
+    const un=(uTerm.num&&uTerm.num!=='1')?uTerm.num:'';
+    numParts=[cStr,poly,un];
+    if(uTerm.den&&uTerm.den!=='1')denParts.push(uTerm.den);
+  }else if(duInfo.secCombine){
+    const cStr=cn===1?'':String(cn);
+    const un=(uTerm.num&&uTerm.num!=='1')?uTerm.num:'';
+    const vn=duInfo.varNum||'';
+    numParts=[cStr,un,vn];
+    if(duInfo.varDen)denParts.push(duInfo.varDen);
+    if(uTerm.den&&uTerm.den!=='1')denParts.push(uTerm.den);
+  }else{
+    const cStr=cn===1?'':String(cn);
+    const sym=cf.sym||'';
+    const vn=duInfo.varNum||'';
+    const cv=(cStr&&/^\d/.test(vn))?`${cStr}\\cdot ${vn}`:joinMul([cStr,vn]);
+    const un=(uTerm.num&&uTerm.num!=='1')?uTerm.num:'';
+    if(sym){
+      numParts=[cv==='1'?'':cv,un,sym];
+    }else{
+      numParts=[cv==='1'?'':cv,un];
+    }
+    if(duInfo.varDen)denParts.push(duInfo.varDen);
+    if(uTerm.den&&uTerm.den!=='1')denParts.push(uTerm.den);
+  }
+  const nJoined=joinMul(numParts);
+  const dJoined=joinMul(denParts);
+  return sign+fracTex(wrapSumTex(nJoined,dJoined),dJoined);
+}
+
+function parts(g,P,Q){
+  const k=g.k||1;
+  const kCoef=mf(k,1);
+  const[P1,Q1]=reduce(P-Q,Q);
+  const duInfo=parseDuInfo(g);
+  const knCoef=mf(k*P,Q);
+  const cfTotal=mf(k*P*duInfo.sgn*duInfo.cNum,Q*duInfo.cDen,duInfo.sym);
+  if(Math.abs(cfTotal.num)>100||cfTotal.den>100)return{cfTotal};
+  const ptRad=termTex(g,P,Q,'radical');
+  const origExpr=formatCoefTerm(kCoef,ptRad);
+  const rTex=expTex(P,Q),r1Tex=expTex(P1,Q1);
+  const effP=duInfo.secCombine?P:P1;
+  const effQ=duInfo.secCombine?Q:Q1;
+  const uRad1=(effP===0)?{num:'1',den:'1'}:termTex(g,effP,effQ,'radical');
+  const ans=assembleDerivAns(cfTotal,uRad1,duInfo);
+  return{k,kCoef,origExpr,P1,Q1,effP,effQ,rTex,r1Tex,duInfo,knCoef,cfTotal,ans};
+}
+
+const DYDX='\\dfrac{\\text{d}y}{\\text{d}x}';
+function ddxWrap(expr){
+  if(expr.startsWith('\\left(')&&!needsParen(expr))return expr;
+  return `\\left(${expr}\\right)`;
+}
+
+function buildDiff(cat,form,c,fSub){
+  for(let att=0;att<60;att++){
+    const g=applyMulConst(GEN[cat](fSub),c),e=drawExp(form),p=parts(g,e.P,e.Q);
+    if(Math.abs(p.cfTotal.num)<=100&&p.cfTotal.den<=100){
+      return{cat,form,sub:g.sub,tag:e.tag,u:g.u,
+        q:`y = ${p.origExpr}`,
+        ans:p.ans,
+        _mkW:()=>sxWork(cat,g,e,p)};
+    }
+  }
+  return null;
+}
+function build(cat,form,c,seed,fSub){
+  if(!GEN[cat])cat='poly';
+  if(FORMKEYS.indexOf(form)<0)form='pow';
+  const sd=(typeof seed==='number'&&Number.isFinite(seed))?(seed>>>0):(Math.floor(Math.random()*4294967296)>>>0);
+  const prev=RANDFN,prevArc=ARC_STYLE;
+  RANDFN=srand(sd);ARC_STYLE=(c.arcStyle==='inv')?'inv':'arc';
+  try{
+    const r=buildDiff(cat,form,c,fSub);
+    if(!r)return null;
+    r.seed=sd;r.mc=!!c.mulConst;
+    return r;
+  }catch(e){return null;}
+  finally{RANDFN=prev;ARC_STYLE=prevArc;}
+}
+const validP=p=>!!p&&typeof p==='object'
+  &&['q','ans','u'].every(k=>typeof p[k]==='string')&&!!LABEL[p.cat]&&FORMKEYS.indexOf(p.form)>=0
+  &&(!!p.W||typeof p._mkW==='function'||typeof p.seed==='number');
+
+/* ===================== สถานะ + LocalStorage ===================== */
+const K_STATE='calcDiff_state_v16',K_SETS='calcDiff_sets_v16',K_UI='calcDiff_ui_v16';
+let PROBLEMS=[],busy=false,MJQ=Promise.resolve();
+const MQ_NARROW=window.matchMedia?window.matchMedia('(max-width:820px)'):{matches:false};
+const isNarrow=()=>MQ_NARROW.matches;
+const CAT_OPTS=[...document.querySelectorAll('#cats .fopt')].map(el=>({el,inp:el.querySelector('input'),k:el.dataset.k}));
+const FORM_OPTS=[...document.querySelectorAll('#forms .fopt')].map(el=>({el,inp:el.querySelector('input'),f:el.dataset.f}));
+const SEG_TBOX_OPTS=[...document.querySelectorAll('.segbtns .seg, .tlist .tbox')].map(el=>({el,inp:el.querySelector('input')}));
+
+const WSTYLES=['dotted','dashed','solid','blank'];
+const cfg=()=>{
+  const cats=[],forms=[];
+  for(let i=0;i<CAT_OPTS.length;i++)if(CAT_OPTS[i].inp.checked)cats.push(CAT_OPTS[i].k);
+  for(let i=0;i<FORM_OPTS.length;i++)if(FORM_OPTS[i].inp.checked)forms.push(FORM_OPTS[i].f);
+  return{
+    cats,forms,
+    count:numVal('count',10,1,80),
+    arcStyle:getArcStyle(),
+    cols:$('cols').value,
+    mathScale:$('mathScale')?+$('mathScale').value:100,
+    showTitle:$('showTitle')?$('showTitle').checked:true,
+    showSubTch:$('showSubTch')?$('showSubTch').checked:true,
+    showStudent:$('showStudent')?$('showStudent').checked:true,
+    showTags:$('showTags')?$('showTags').checked:true,
+    mulConst:$('mulConst')?$('mulConst').checked:false,
+    solCols2:$('solCols2')?$('solCols2').checked:true,
+    workspace:$('workspace').checked,
+    wLines:numVal('wLines',2,1,15),
+    wStyle:WSTYLES.includes($('wStyle')?$('wStyle').value:'')?$('wStyle').value:'dotted',
+    withKey:$('withKey').checked,showRule:$('showRule').checked,
+    subject:$('subject').value,teacher:$('teacher').value
+  };
+};
+function applyCfg(c){
+  if(!c||typeof c!=='object')return;
+  const cats=Array.isArray(c.cats)?c.cats:['poly'],forms=Array.isArray(c.forms)?c.forms:null;
+  CAT_OPTS.forEach(({el,inp,k})=>{const on=cats.includes(k);inp.checked=on;el.classList.toggle('on',on);});
+  FORM_OPTS.forEach(({el,inp,f})=>{const on=forms?forms.includes(f):true;inp.checked=on;el.classList.toggle('on',on);});
+  ['count','cols','wLines','wStyle','subject','teacher']
+    .forEach(k=>{if(c[k]!==undefined&&c[k]!==null&&$(k))$(k).value=c[k];});
+  if(c.mathScale!==undefined&&$('mathScale')){
+    $('mathScale').value=c.mathScale;
+    updateMathScale(c.mathScale,false);
+  }
+  ['showTitle','showSubTch','showStudent','showTags','mulConst','solCols2','workspace','withKey','showRule']
+    .forEach(k=>{if(typeof c[k]==='boolean'&&$(k))$(k).checked=c[k];});
+  setArcStyle(c.arcStyle);
+  syncSegs();
+}
+function syncSegs(){
+  for(let i=0;i<SEG_TBOX_OPTS.length;i++){
+    const o=SEG_TBOX_OPTS[i];if(o.inp)o.el.classList.toggle('on',o.inp.checked);
+  }
+  const narrow=isNarrow();
+  if($('colsWrap'))$('colsWrap').style.display=narrow?'none':'';
+  if($('solColsWrap')&&$('cols')){
+    $('solColsWrap').style.display=(!narrow&&$('cols').value==='1')?'':'none';
+  }
+  const wsOn=$('workspace')?$('workspace').checked:false;
+  if($('wsSubWrap'))$('wsSubWrap').style.display=wsOn?'':'none';
+}
+function setGroup(id,on){
+  const list=(id==='cats')?CAT_OPTS:FORM_OPTS;
+  list.forEach(({el,inp})=>{inp.checked=on;el.classList.toggle('on',on);});
+  const c=cfg();
+  if(PROBLEMS.length&&on&&c.cats.length&&c.forms.length){
+    generate(false);
+  }else{
+    saveState();
+    toast(on?'✅ เลือกทั้งหมดแล้ว':'⬜ ล้างการเลือกทั้งหมดแล้ว');
+  }
+}
+function lsSet(k,v){try{localStorage.setItem(k,v);return true;}catch(e){return false;}}
+function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+let SAVE_TMR=0,SETS_CACHE=null;
+function flushSaveState(){
+  if(SAVE_TMR){clearTimeout(SAVE_TMR);SAVE_TMR=0;}
+  const open=PROBLEMS.map((_,i)=>solVisible(i));
+  const slim=PROBLEMS.map(p=>({cat:p.cat,form:p.form,sub:p.sub,tag:p.tag,u:p.u,q:p.q,ans:p.ans,seed:p.seed,mc:p.mc}));
+  const payload={cfg:cfg(),problems:slim,open};
+  if(!lsSet(K_STATE,JSON.stringify(payload))){
+    lsSet(K_STATE,JSON.stringify({cfg:payload.cfg,problems:[],open:[]}));
+  }
+}
+function saveState(){
+  if(SAVE_TMR)clearTimeout(SAVE_TMR);
+  SAVE_TMR=setTimeout(flushSaveState,120);
+}
+window.addEventListener('pagehide',()=>{if(SAVE_TMR)flushSaveState();},{passive:true});
+function getSets(){
+  if(SETS_CACHE)return SETS_CACHE.slice();
+  try{const a=JSON.parse(lsGet(K_SETS));SETS_CACHE=Array.isArray(a)?a:[];}catch(e){SETS_CACHE=[];}
+  return SETS_CACHE.slice();
+}
+function putSets(s){
+  if(lsSet(K_SETS,JSON.stringify(s))){SETS_CACHE=s.slice();return true;}
+  return false;
+}
+const saveUI=()=>lsSet(K_UI,JSON.stringify({
+  theme:document.documentElement.dataset.theme,side:!document.body.classList.contains('hide-side')}));
+
+/* ===================== ธีม / หน้าต่างการตั้งค่า ===================== */
+function setTheme(t){
+  document.documentElement.dataset.theme=t;
+  $('thIcon').textContent=t==='dark'?'☀️':'🌙';
+  $('thLabel').textContent=t==='dark'?'สว่าง':'มืด';saveUI();
+}
+function toggleTheme(){setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');}
+function syncTopbarH(){
+  const tb=$('topbar');
+  if(tb)document.documentElement.style.setProperty('--topbar-h',tb.offsetHeight+'px');
+}
+const SIDE_BODY=document.querySelector('.side-body');
+function scrollSideTop(){
+  if(SIDE_BODY)SIDE_BODY.scrollTo({top:0,behavior:'smooth'});
+  if(window.innerWidth<=1080)window.scrollTo({top:0,behavior:'smooth'});
+}
+function scrollWorksheetTop(){
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+let SIDE_FIT_RAF=0;
+function setSide(show){
+  document.body.classList.toggle('hide-side',!show);
+  $('sdIcon').textContent=show?'✕':'⚙️';
+  $('sdLabel').textContent=show?'ปิดตั้งค่า':'เปิดตั้งค่า';
+  const b=$('btnSide');
+  b.setAttribute('aria-expanded',show?'true':'false');
+  b.title=show?'ปิดหน้าต่างการตั้งค่า':'เปิดหน้าต่างการตั้งค่า';
+  syncTopbarH();
+  if(show)scrollSideTop();
+  else if(window.innerWidth<=1080)scrollWorksheetTop();
+  cancelAnimationFrame(SIDE_FIT_RAF);
+  SIDE_FIT_RAF=requestAnimationFrame(()=>fitMathNow([]));
+  saveUI();
+}
+function toggleSide(){setSide(document.body.classList.contains('hide-side'));}
+
+/* ===================== MathJax ===================== */
+function clearMath(nodes){
+  if(!window.MathJax||!MathJax.typesetClear)return;
+  const arr=(Array.isArray(nodes)?nodes:[nodes]).filter(Boolean);
+  if(arr.length){try{MathJax.typesetClear(arr);}catch(e){}}
+}
+let LAST_MJX_STYLE_LEN=-1;
+function cleanPureVector(){
+  const st=$('MJX-SVG-styles');
+  if(!st)return;
+  const txt=st.textContent;
+  if(txt.length===LAST_MJX_STYLE_LEN)return;
+  if(txt.indexOf('stroke-width')>=0){
+    st.textContent=txt.replace(/stroke-width\s*:\s*[^;\}]+/g,'stroke-width:0');
+  }
+  LAST_MJX_STYLE_LEN=st.textContent.length;
+}
+let WAIT_MJX_NODES=[],WAIT_MJX_PROM=null;
+function typeset(nodes){
+  const arr=(Array.isArray(nodes)?nodes:[nodes]).filter(Boolean);
+  if(!arr.length)return Promise.resolve();
+  if(window.MathJax&&MathJax.typesetPromise){
+    MJQ=MJQ.then(()=>{
+      const conn=arr.filter(el=>el.isConnected);
+      if(!conn.length)return;
+      return MathJax.typesetPromise(conn).then(()=>{cleanPureVector();fitMathNow(conn);});
+    }).catch(()=>{});
+    return MJQ;
+  }
+  for(let i=0;i<arr.length;i++){
+    if(WAIT_MJX_NODES.indexOf(arr[i])<0)WAIT_MJX_NODES.push(arr[i]);
+  }
+  if(!WAIT_MJX_PROM){
+    WAIT_MJX_PROM=new Promise(resolve=>{
+      const t0=Date.now();
+      const tmr=setInterval(()=>{
+        if(window.MathJax&&MathJax.typesetPromise){
+          clearInterval(tmr);
+          const batch=WAIT_MJX_NODES.slice();
+          WAIT_MJX_NODES=[];WAIT_MJX_PROM=null;
+          typeset(batch).then(resolve);
+        }else if(Date.now()-t0>20000){
+          clearInterval(tmr);
+          WAIT_MJX_NODES=[];WAIT_MJX_PROM=null;
+          toast('⚠️ โหลด MathJax ไม่สำเร็จ — ตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วรีเฟรช');
+          resolve();
+        }
+      },25);
+    });
+  }
+  return WAIT_MJX_PROM;
+}
+
+/* ===================== สุ่ม + แสดงผล ===================== */
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function makeBalancedPairs(cats,forms,N){
+  const pairs=[];
+  let cBag=[],fBag=[];
+  for(let i=0;i<N;i++){
+    if(!cBag.length){cBag=cats.slice();shuffle(cBag);}
+    if(!fBag.length){fBag=forms.slice();shuffle(fBag);}
+    pairs.push([cBag.pop(),fBag.pop()]);
+  }
+  return pairs;
+}
+function generate(scrollToTop){
+  if(busy)return;
+  const c=cfg();
+  if(!c.cats.length)return toast('⚠️ กรุณาเลือกชนิดฟังก์ชันอย่างน้อย 1 ชนิด');
+  if(!c.forms.length)return toast('⚠️ กรุณาเลือกรูปแบบเลขชี้กำลังอย่างน้อย 1 แบบ');
+  const keepY=window.scrollY;
+  if(scrollToTop!==false){
+    if(window.innerWidth<=1080&&!document.body.classList.contains('hide-side'))setSide(false);
+    scrollWorksheetTop();
+  }
+  busy=true;$('btnGen').disabled=true;
+  try{
+    const N=c.count;
+    const pairs=makeBalancedPairs(c.cats,c.forms,N);
+    const subBags={};
+    const nextSub=cat=>{
+      if(!subBags[cat]||!subBags[cat].length){
+        const tot=GEN_COUNT[cat]||4;
+        subBags[cat]=Array.from({length:tot},(_,idx)=>idx+1);
+        shuffle(subBags[cat]);
+      }
+      return subBags[cat].pop();
+    };
+    const seen=new Set(),seenU=new Set();PROBLEMS=[];
+    for(let i=0;i<N;i++){
+      const[k,f]=pairs[i];
+      const sub=nextSub(k);
+      let p=null;
+      for(let t=0;t<45&&!p;t++){
+        const useSub=(t<30)?sub:undefined;
+        const cand=build(k,f,c,undefined,useSub);
+        if(!cand)continue;
+        if((!seen.has(cand.q)&&!seenU.has(cand.u))||t>=25)p=cand;
+      }
+      if(!p)break;
+      seen.add(p.q);seenU.add(p.u);PROBLEMS.push(p);
+    }
+    if(!PROBLEMS.length){
+      busy=false;$('btnGen').disabled=false;
+      return toast('⚠️ สร้างโจทย์ไม่สำเร็จ — กรุณาปรับการตั้งค่าแล้วลองใหม่');
+    }
+    shuffle(PROBLEMS);
+    render(null).then(()=>{
+      busy=false;$('btnGen').disabled=false;
+      if(scrollToTop===false&&window.scrollY!==keepY)window.scrollTo(window.scrollX,keepY);
+      toast(`✅ สุ่มโจทย์การหาอนุพันธ์ ${PROBLEMS.length} ข้อเรียบร้อย`);
+    });
+  }catch(e){
+    busy=false;$('btnGen').disabled=false;
+    toast('⚠️ สร้างโจทย์ไม่สำเร็จ กรุณาลองใหม่');
+  }
+}
+function rebuildAll(){
+  if(!PROBLEMS.length)return false;
+  if(PROBLEMS.some(p=>typeof p.seed!=='number'))return false;
+  const c=cfg();
+  PROBLEMS=PROBLEMS.map(p=>{
+    const pc=Object.assign({},c,{mulConst:typeof p.mc==='boolean'?p.mc:c.mulConst});
+    return build(p.cat,p.form,pc,p.seed,p.sub)||p;
+  });
+  return true;
+}
+
+/* ===== v16 เฉลยการหาอนุพันธ์ตามรูปตัวอย่าง (ไม่ต้องสมมติตัวแปร u และไม่ใส่จุดคูณ) ===== */
+const SX_DDX='\\dfrac{\\mathrm{d}}{\\mathrm{d}x}';
+const SX_POW_DIFF=`\\dfrac{\\text{d}u^{n}}{\\text{d}x} = n u^{n-1}\\,${DUDX}`;
+const TR_KEYS=['sinh','cosh','tanh','coth','sin','cos','tan','sec'];
+const TR_RE={sinh:/\\sinh(?![a-z])/,cosh:/\\cosh(?![a-z])/,tanh:/\\tanh(?![a-z])/,coth:/\\coth(?![a-z])/,sin:/\\sin(?![a-z])/,cos:/\\cos(?![a-z])/,tan:/\\tan(?![a-z])/,sec:/\\sec(?![a-z])/};
+const AR_KEYS=['sec','sin','cos','tan'];
+const AR_MAP={
+  sec:`\\dfrac{1}{|u|\\sqrt{u^{2}-1}}\\,${DUDX}`,
+  sin:`\\dfrac{1}{\\sqrt{1-u^{2}}}\\,${DUDX}`,
+  cos:`-\\dfrac{1}{\\sqrt{1-u^{2}}}\\,${DUDX}`,
+  tan:`\\dfrac{1}{u^{2}+1}\\,${DUDX}`
+};
+const RE_PW_FN=/^\\(ln|sin|cos|tan|sec|sinh|cosh|tanh|coth)/;
+const RE_LEFT_P=/\\left\(/;
+const RE_NEG_FRAC=/x\^\{-\\frac/;
+const RE_SUM_DIFF=/\\dfrac\{\\mathrm\{d\}[^}]*\}\{\\mathrm\{d\}x\}[^=]*[+-]\s*\\dfrac\{\\mathrm\{d\}/;
+const RE_CMUL_DIFF=/(?:\d+|\\dfrac\{1\}\{\d+\})(?:\\,)?\\dfrac\{\\mathrm\{d\}|\\dfrac\{\\mathrm\{d\}\d+x/;
+const RE_ZERO_DIFF=/[+-]\s*0(?:\s|\\|\)|\]|$)|(?:^|\s|\\left\()0\s*[+-]/;
+const RE_DX_DIFF=/\\left\(1\\right\)|\\left\(-1\\right\)|\\dfrac\{\\mathrm\{d\}x\}\{\\mathrm\{d\}x\}/;
+const RE_XN_DIFF=/x\^\{\d+-1\}|x\^\{\\frac\{1\}\{2\}-1\}/;
+const RE_SQRTX=/x\^\{\\frac\{1\}\{2\}\}/;
+const RE_EXP_U=/e\^\{/;
+const RE_AX_U=/\d\^\{x\}/;
+const RE_LN_U=/\\ln(?![a-z])/;
+const RE_FRAC_X=/\\dfrac\{x\}\{/;
+const TR_MAP={
+  sinh:`${SX_DDX}\\left(\\sinh u\\right) = \\cosh u\\,${DUDX}`,
+  cosh:`${SX_DDX}\\left(\\cosh u\\right) = \\sinh u\\,${DUDX}`,
+  tanh:`${SX_DDX}\\left(\\tanh u\\right) = \\operatorname{sech}^{2} u\\,${DUDX}`,
+  coth:`${SX_DDX}\\left(\\coth u\\right) = -\\operatorname{csch}^{2} u\\,${DUDX}`,
+  sin:`${SX_DDX}\\left(\\sin u\\right) = \\cos u\\,${DUDX}`,
+  cos:`${SX_DDX}\\left(\\cos u\\right) = -\\sin u\\,${DUDX}`,
+  tan:`${SX_DDX}\\left(\\tan u\\right) = \\sec^{2} u\\,${DUDX}`,
+  sec:`${SX_DDX}\\left(\\sec u\\right) = \\sec u\\,\\tan u\\,${DUDX}`
+};
+const sxPar=s=>(needsParen(s)||String(s).charAt(0)==='-')?`\\left(${s}\\right)`:s;
+const normTex=s=>String(s||'').replace(/\\,/g,'').replace(/\s+/g,' ').trim();
+const dedupSteps=ls=>{
+  const out=[];
+  for(const s of ls){
+    if(!s)continue;
+    if(!out.length||normTex(out[out.length-1])!==normTex(s))out.push(s);
+  }
+  return out;
+};
+const sxAligned=ls=>{const a=dedupSteps(ls);
+  return a.length<2?(a[0]||''):`\\begin{aligned}${a[0]} &= ${a.slice(1).join(' \\\\ &= ')}\\end{aligned}`;};
+
+const RE_DV_P1=/^(\d*)x\^\{(\d+)\} ([+-]) (\d+)$/;
+const RE_DV_P2=/^(\d*)x ([+-]) (\d+)$/;
+const RE_DV_P3=/^x\^\{2\} ([+-]) (\d+)x ([+-]) (\d+)$/;
+const RE_DV_P4=/^\\sqrt\{x\} \+ (\d+)$/;
+const RE_DV_E1=/^e\^\{(\d*)x\} ([+-]) (\d+)$/;
+const RE_DV_E2=/^(\d+) - e\^\{-x\}$/;
+const RE_DV_E3=/^(\d+)\^\{x\} \+ (\d+)$/;
+const RE_DV_E4=/^e\^\{x\^\{2\}\} \+ (\d+)$/;
+const RE_DV_L2=/^\\ln\\left\((\d+)x \+ (\d+)\\right\)$/;
+const RE_DV_L3=/^(\d+) \+ (\d*)\\ln x$/;
+const RE_DV_L4=/^\\ln\\left\(x\^\{2\} \+ (\d+)\\right\)$/;
+const RE_DV_T1=/^\\(sin|cos|tan|sec|sinh|cosh|tanh|coth) x$/;
+const RE_DV_T2=/^\\(sin|cos|tan|sinh|cosh)\\left\((\d+)x\\right\)$/;
+const RE_DV_T3=/^(\d+) \+ (\d*)\\(sin|cos|sinh|cosh) x$/;
+const RE_DV_A1=/^(?:\\arcsin|\\sin\^\{-1\}) x$/;
+const RE_DV_A2=/^(?:\\arccos|\\cos\^\{-1\}) x$/;
+const RE_DV_A3=/^(?:\\arctan|\\tan\^\{-1\}) x$/;
+const RE_DV_A4=/^(?:\\operatorname\{arcsec\}|\\sec\^\{-1\}) x$/;
+const RE_DV_A5=/^(?:\\arctan|\\tan\^\{-1\})\\left\((\d+)x\\right\)$/;
+const RE_DV_A6=/^(?:\\arcsin|\\sin\^\{-1\})\\left\(\\dfrac\{x\}\{(\d+)\}\\right\)$/;
+const SX_DR_SIMPLE={
+  sin:'\\cos x',cos:'-\\sin x',tan:'\\sec^{2} x',sec:'\\sec x\\,\\tan x',
+  sinh:'\\cosh x',cosh:'\\sinh x',tanh:'\\operatorname{sech}^{2} x',coth:'-\\operatorname{csch}^{2} x'
+};
+const ddxT=t=>`\\dfrac{\\mathrm{d}${t}}{\\mathrm{d}x}`;
+function sxDv(u,du){
+  const D=SX_DDX,out=[];
+  let m;
+  if((m=u.match(RE_DV_P1))){
+    const a=m[1]?+m[1]:1,k=+m[2],s=m[3],b=m[4],as=a===1?'':a;
+    const xp=k-1===1?'x':`x^{${k-1}}`;
+    out.push(`${ddxT(`${as}x^{${k}}`)} ${s} ${ddxT(b)}`);
+    if(a===1){
+      out.push(`${k}x^{${k}-1} ${s} 0`);
+    }else{
+      out.push(`${a}\\,${ddxT(`x^{${k}}`)} ${s} 0`);
+      out.push(`${a}\\left(${k}x^{${k}-1}\\right)`);
+      out.push(`${a}\\left(${k}${xp}\\right)`);
+    }
+    out.push(`${a*k}${xp}`);
+  }else if((m=u.match(RE_DV_P2))){
+    const a=m[1]?+m[1]:1,s=m[2],b=m[3],as=a===1?'':a;
+    out.push(`${ddxT(`${as}x`)} ${s} ${ddxT(b)}`);
+    if(a>1){
+      out.push(`${a}\\,${ddxT('x')} ${s} 0`);
+      out.push(`${a}\\left(1\\right)`);
+    }else{
+      out.push(`1 ${s} 0`);
+    }
+  }else if((m=u.match(RE_DV_P3))){
+    const s1=m[1],b=+m[2],s2=m[3],c=m[4];
+    out.push(`${ddxT('x^{2}')} ${s1} ${ddxT(`${b}x`)} ${s2} ${ddxT(c)}`);
+    out.push(`2x^{2-1} ${s1} ${b}\\,${ddxT('x')} ${s2} 0`);
+    out.push(`2x ${s1} ${b}\\left(1\\right)`);
+  }else if((m=u.match(RE_DV_P4))){
+    const b=m[1];
+    out.push(`${D}\\left(\\sqrt{x}\\right) + ${ddxT(b)}`);
+    out.push(`${ddxT('x^{\\frac{1}{2}}')} + 0`);
+    out.push(`\\dfrac{1}{2}x^{\\frac{1}{2}-1}`);
+    out.push(`\\dfrac{1}{2}x^{-\\frac{1}{2}}`);
+    out.push(`\\dfrac{1}{2x^{\\frac{1}{2}}}`);
+  }else if((m=u.match(RE_DV_E1))){
+    const a=m[1]?+m[1]:1,s=m[2],b=m[3],ax=a===1?'x':`${a}x`;
+    out.push(`${ddxT(`e^{${ax}}`)} ${s} ${ddxT(b)}`);
+    out.push(`e^{${ax}}\\,${ddxT(ax)} ${s} 0`);
+    if(a===1){
+      out.push(`e^{x}\\left(1\\right)`);
+    }else{
+      out.push(`e^{${ax}}\\,${a}\\,${ddxT('x')}`);
+      out.push(`e^{${ax}}\\,${a}\\left(1\\right)`);
+    }
+  }else if((m=u.match(RE_DV_E2))){
+    const b=m[1];
+    out.push(`${ddxT(b)} - ${ddxT('e^{-x}')}`);
+    out.push(`0 - e^{-x}\\,${D}\\left(-x\\right)`);
+    out.push(`-e^{-x}\\left(-${ddxT('x')}\\right)`);
+    out.push(`-e^{-x}\\left(-1\\right)`);
+  }else if((m=u.match(RE_DV_E3))){
+    const a=m[1],c=m[2];
+    out.push(`${ddxT(`${a}^{x}`)} + ${ddxT(c)}`);
+    out.push(`${a}^{x}\\ln ${a}\\,${ddxT('x')} + 0`);
+    out.push(`${a}^{x}\\ln ${a}\\left(1\\right)`);
+  }else if((m=u.match(RE_DV_E4))){
+    const b=m[1];
+    out.push(`${ddxT('e^{x^{2}}')} + ${ddxT(b)}`);
+    out.push(`e^{x^{2}}\\,${ddxT('x^{2}')} + 0`);
+    out.push(`e^{x^{2}}\\,2x^{2-1}`);
+    out.push(`e^{x^{2}}\\left(2x\\right)`);
+  }else if(u==='\\ln x'){
+    out.push(`\\dfrac{1}{x}\\,${ddxT('x')}`);
+    out.push(`\\dfrac{1}{x}\\left(1\\right)`);
+  }else if((m=u.match(RE_DV_L2))){
+    const a=m[1],b=m[2];
+    out.push(`\\dfrac{1}{${a}x + ${b}}\\,${D}\\left(${a}x + ${b}\\right)`);
+    out.push(`\\dfrac{1}{${a}x + ${b}}\\left(${ddxT(`${a}x`)} + ${ddxT(b)}\\right)`);
+    out.push(`\\dfrac{1}{${a}x + ${b}}\\left(${a}\\,${ddxT('x')} + 0\\right)`);
+    out.push(`\\dfrac{1}{${a}x + ${b}}\\,${a}\\left(1\\right)`);
+  }else if((m=u.match(RE_DV_L3))){
+    const a=m[1],b=m[2]?+m[2]:1,bs=b===1?'':b;
+    out.push(`${ddxT(a)} + ${D}\\left(${bs}\\ln x\\right)`);
+    if(b>1){
+      out.push(`0 + ${b}${D}\\left(\\ln x\\right)`);
+    }else{
+      out.push(`0 + \\dfrac{1}{x}\\,${ddxT('x')}`);
+    }
+    if(b>1)out.push(`${b}\\,\\dfrac{1}{x}\\,${ddxT('x')}`);
+    out.push(`${bs ? bs+'\\,' : ''}\\dfrac{1}{x}\\left(1\\right)`);
+  }else if((m=u.match(RE_DV_L4))){
+    const c=m[1];
+    out.push(`\\dfrac{1}{x^{2} + ${c}}\\,${D}\\left(x^{2} + ${c}\\right)`);
+    out.push(`\\dfrac{1}{x^{2} + ${c}}\\left(${ddxT('x^{2}')} + ${ddxT(c)}\\right)`);
+    out.push(`\\dfrac{1}{x^{2} + ${c}}\\left(2x^{2-1} + 0\\right)`);
+    out.push(`\\dfrac{1}{x^{2} + ${c}}\\,2x`);
+  }else if((m=u.match(RE_DV_T1))){
+    const dr=SX_DR_SIMPLE[m[1]];
+    out.push(`${sxPar(dr)}\\,${ddxT('x')}`);
+    out.push(`${sxPar(dr)}\\left(1\\right)`);
+  }else if((m=u.match(RE_DV_T2))){
+    const fn=m[1],a=m[2],ax=`${a}x`;
+    const dr=fn==='sin'?FN('cos',ax):fn==='cos'?`-${FN('sin',ax)}`:fn==='tan'?FNP('sec',2,ax):fn==='sinh'?FN('cosh',ax):FN('sinh',ax);
+    out.push(`${sxPar(dr)}\\,${ddxT(ax)}`);
+    out.push(`${sxPar(dr)}\\,${a}\\,${ddxT('x')}`);
+    out.push(`${sxPar(dr)}\\,${a}\\left(1\\right)`);
+  }else if((m=u.match(RE_DV_T3))){
+    const b=m[1],c=m[2]?+m[2]:1,fn=m[3],cs=c===1?'':c;
+    const dr=SX_DR_SIMPLE[fn];
+    out.push(`${ddxT(b)} + ${D}\\left(${cs}\\${fn} x\\right)`);
+    if(c>1){
+      out.push(`0 + ${c}${D}\\left(\\${fn} x\\right)`);
+      out.push(`${c}\\,${sxPar(dr)}\\,${ddxT('x')}`);
+    }else{
+      out.push(`0 + ${sxPar(dr)}\\,${ddxT('x')}`);
+    }
+    out.push(`${cs ? cs+'\\,' : ''}${sxPar(dr)}\\left(1\\right)`);
+  }else if(RE_DV_A1.test(u)){
+    out.push(`\\dfrac{1}{\\sqrt{1-x^{2}}}\\,${ddxT('x')}`);
+    out.push(`\\dfrac{1}{\\sqrt{1-x^{2}}}\\left(1\\right)`);
+  }else if(RE_DV_A2.test(u)){
+    out.push(`-\\dfrac{1}{\\sqrt{1-x^{2}}}\\,${ddxT('x')}`);
+    out.push(`-\\dfrac{1}{\\sqrt{1-x^{2}}}\\left(1\\right)`);
+  }else if(RE_DV_A3.test(u)){
+    out.push(`\\dfrac{1}{x^{2}+1}\\,${ddxT('x')}`);
+    out.push(`\\dfrac{1}{x^{2}+1}\\left(1\\right)`);
+  }else if(RE_DV_A4.test(u)){
+    out.push(`\\dfrac{1}{|x|\\sqrt{x^{2}-1}}\\,${ddxT('x')}`);
+    out.push(`\\dfrac{1}{|x|\\sqrt{x^{2}-1}}\\left(1\\right)`);
+  }else if((m=u.match(RE_DV_A5))){
+    const a=+m[1];
+    out.push(`\\dfrac{1}{\\left(${a}x\\right)^{2}+1}\\,${ddxT(`${a}x`)}`);
+    out.push(`\\dfrac{1}{${a*a}x^{2}+1}\\,${a}\\,${ddxT('x')}`);
+    out.push(`\\dfrac{1}{${a*a}x^{2}+1}\\,${a}\\left(1\\right)`);
+  }else if((m=u.match(RE_DV_A6))){
+    const a=+m[1],a2=a*a;
+    out.push(`\\dfrac{1}{\\sqrt{1-\\left(\\frac{x}{${a}}\\right)^{2}}}\\,${D}\\left(\\dfrac{x}{${a}}\\right)`);
+    out.push(`\\dfrac{1}{\\sqrt{1-\\frac{x^{2}}{${a2}}}}\\,\\dfrac{1}{${a}}\\,${ddxT('x')}`);
+    out.push(`\\dfrac{1}{\\sqrt{\\frac{${a2}}{${a2}}-\\frac{x^{2}}{${a2}}}}\\,\\dfrac{1}{${a}}\\left(1\\right)`);
+    out.push(`\\dfrac{1}{\\sqrt{\\frac{${a2}-x^{2}}{${a2}}}}\\,\\dfrac{1}{${a}}`);
+    out.push(`\\dfrac{1}{\\frac{\\sqrt{${a2}-x^{2}}}{\\sqrt{${a2}}}}\\,\\dfrac{1}{${a}}`);
+    out.push(`\\dfrac{1}{\\frac{\\sqrt{${a2}-x^{2}}}{${a}}}\\,\\dfrac{1}{${a}}`);
+    out.push(`\\dfrac{${a}}{\\sqrt{${a2}-x^{2}}}\\,\\dfrac{1}{${a}}`);
+  }
+  out.push(du);
+  return out.filter((s,i)=>s&&(i===0||s!==out[i-1]));
+}
+
+function sxRules(cat,g,e,p,chArr){
+  const u=g.u,D=SX_DDX,R=[];
+  const cTxt=(chArr||[]).join(' ');
+
+  /* 1. สูตรหลักอนุพันธ์กำลังของ u */
+  if(p.k&&p.k!==1){
+    R.push(`\\dfrac{\\text{d}cu^{n}}{\\text{d}x} = c\\,\\dfrac{\\text{d}u^{n}}{\\text{d}x} = c n u^{n-1}\\,${DUDX}`);
+  }else{
+    R.push(SX_POW_DIFF);
+  }
+
+  /* 2. สมบัติสัญลักษณ์ย่อกำลังของฟังก์ชัน (เช่น ln^n u = (ln u)^n, sin^n u = (sin u)^n) */
+  if(g.pw){
+    const fnMatch=u.match(RE_PW_FN);
+    if(fnMatch){
+      const fn=fnMatch[1];
+      const arg=RE_LEFT_P.test(u)?'u':'x';
+      R.push(`\\${fn}^{n} ${arg} = \\left(\\${fn} ${arg}\\right)^{n}`);
+    }
+  }
+
+  /* 3. สมบัติเลขยกกำลังและกรณฑ์ที่ใช้จัดรูป */
+  if(e.Q>1||p.effQ>1)R.push('\\sqrt[m]{u^{n}} = u^{\\frac{n}{m}}');
+  if(e.P<0||p.effP<0||RE_NEG_FRAC.test(cTxt))R.push('\\dfrac{1}{u^{n}} = u^{-n}');
+  if(p.duInfo&&p.duInfo.secCombine)R.push('u^{m}\\cdot u^{n} = u^{m+n}');
+
+  /* 4. สมบัติเชิงเส้นและอนุพันธ์พื้นฐาน */
+  if(RE_SUM_DIFF.test(cTxt)){
+    R.push(`\\dfrac{\\text{d}}{\\text{d}x}\\left[f(x) \\pm g(x)\\right] = \\dfrac{\\text{d}}{\\text{d}x}f(x) \\pm \\dfrac{\\text{d}}{\\text{d}x}g(x)`);
+  }
+  if(RE_CMUL_DIFF.test(cTxt)){
+    R.push(`\\dfrac{\\text{d}}{\\text{d}x}\\left[c\\,f(x)\\right] = c\\,\\dfrac{\\text{d}}{\\text{d}x}f(x)`);
+  }
+  if(RE_ZERO_DIFF.test(cTxt))R.push(`\\dfrac{\\text{d}c}{\\text{d}x} = 0`);
+  if(RE_DX_DIFF.test(cTxt)){
+    R.push(`\\dfrac{\\text{d}x}{\\text{d}x} = 1`);
+  }
+  if(RE_XN_DIFF.test(cTxt))R.push(`\\dfrac{\\text{d}x^{n}}{\\text{d}x} = nx^{n-1}`);
+  if(RE_SQRTX.test(cTxt))R.push('\\sqrt{x} = x^{\\frac{1}{2}}');
+
+  /* 5. สูตรอนุพันธ์ตามชนิดฟังก์ชัน (แสดงในรูป u และ du/dx ทุกสูตร) */
+  if(RE_EXP_U.test(u)){
+    R.push(`\\dfrac{\\text{d}e^{u}}{\\text{d}x} = e^{u}\\,${DUDX}`);
+  }
+  if(RE_AX_U.test(u))R.push(`\\dfrac{\\text{d}a^{u}}{\\text{d}x} = a^{u}\\ln a\\,${DUDX}`);
+  if(RE_LN_U.test(u)){
+    R.push(`${D}\\left(\\ln u\\right) = \\dfrac{1}{u}\\,${DUDX}`);
+  }
+  if(cat==='arc'){
+    const b=AR_KEYS.find(k=>u.indexOf(k)>=0);
+    if(b)R.push(`${D}\\left(${AFN(b,'u')}\\right) = ${AR_MAP[b]}`);
+    if(RE_FRAC_X.test(u)){
+      R.push('\\left(\\dfrac{a}{b}\\right)^{n} = \\dfrac{a^{n}}{b^{n}},\\quad \\sqrt{\\dfrac{a}{b}} = \\dfrac{\\sqrt{a}}{\\sqrt{b}}');
+    }
+  }
+else{
+    for(let i=0;i<TR_KEYS.length;i++){
+      const k=TR_KEYS[i];
+      if(TR_RE[k].test(u))R.push(TR_MAP[k]);
+    }
+  }
+  return R;
+}
+
+function buildRewriteSteps(g,e,p,radParenExpr,expExpr){
+  const kCoef=p.kCoef;
+  const st=[p.origExpr];
+  if(normTex(radParenExpr)!==normTex(p.origExpr)){
+    st.push(radParenExpr);
+  }
+  if(e.Q>1&&e.P<0){
+    const posExp=expTex(Math.abs(e.P),e.Q);
+    const posTerm=`\\left(${g.u}\\right)^{${posExp}}`;
+    st.push(formatCoefTerm(kCoef,{num:'1',den:posTerm}));
+  }
+  st.push(expExpr);
+  return dedupSteps(st);
+}
+
+function buildExpSubSteps(g,e,p){
+  const r=p.rTex;
+  const uNeg=(p.P1===1&&p.Q1===1)
+    ?((needsParen(g.u)||g.u.charAt(0)==='-')?`\\left(${g.u}\\right)`:g.u)
+    :`\\left(${g.u}\\right)^{${p.r1Tex}}`;
+  const out=[];
+  if(e.Q>1){
+    const P=e.P,Q=e.Q;
+    out.push(`\\left(${g.u}\\right)^{${r}-\\frac{${Q}}{${Q}}}`);
+    out.push(`\\left(${g.u}\\right)^{\\frac{${P}-${Q}}{${Q}}}`);
+  }
+  out.push(uNeg);
+  if(!(p.duInfo&&p.duInfo.secCombine)){
+    if(p.P1<0){
+      const posE=expTex(Math.abs(p.P1),p.Q1);
+      const posU=(Math.abs(p.P1)===1&&p.Q1===1)
+        ?((needsParen(g.u)||g.u.charAt(0)==='-')?`\\left(${g.u}\\right)`:g.u)
+        :`\\left(${g.u}\\right)^{${posE}}`;
+      out.push(`\\dfrac{1}{${posU}}`);
+      if(p.Q1===1&&Math.abs(p.P1)>1&&g.pw){
+        const shU=powOf(g,Math.abs(p.P1));
+        if(normTex(shU)!==normTex(posU))out.push(`\\dfrac{1}{${shU}}`);
+      }else if(p.Q1>1){
+        const radP=radical(powOfParen(g,Math.abs(p.P1)),p.Q1);
+        out.push(`\\dfrac{1}{${radP}}`);
+        const radF=radical(powOf(g,Math.abs(p.P1)),p.Q1);
+        if(normTex(radF)!==normTex(radP))out.push(`\\dfrac{1}{${radF}}`);
+      }
+    }else if(p.P1>0&&p.Q1===1&&p.P1>1&&g.pw){
+      const shU=powOf(g,p.P1);
+      if(normTex(shU)!==normTex(uNeg))out.push(shU);
+    }else if(p.P1>0&&p.Q1>1){
+      const radP=radical(powOfParen(g,p.P1),p.Q1);
+      out.push(radP);
+      const radF=radical(powOf(g,p.P1),p.Q1);
+      if(normTex(radF)!==normTex(radP))out.push(radF);
+    }
+  }
+  return out;
+}
+
+function buildSecCombineSteps(g,e,p,knLead){
+  const r1=p.r1Tex,r=p.rTex;
+  const out=[];
+  out.push(`${knLead}\\left(\\sec x\\right)^{${r1}+1}\\tan x`);
+  if(e.Q>1){
+    const P1=p.P1,Q1=p.Q1;
+    out.push(`${knLead}\\left(\\sec x\\right)^{${r1}+\\frac{${Q1}}{${Q1}}}\\tan x`);
+    out.push(`${knLead}\\left(\\sec x\\right)^{\\frac{${P1}+${Q1}}{${Q1}}}\\tan x`);
+  }
+  const uSecFinal=(e.P===1&&e.Q===1)?'\\sec x':`\\left(\\sec x\\right)^{${r}}`;
+  out.push(`${knLead}${uSecFinal}\\,\\tan x`);
+  if(e.P<0){
+    const posE=expTex(Math.abs(e.P),e.Q);
+    const posU=(Math.abs(e.P)===1&&e.Q===1)?'\\sec x':`\\left(\\sec x\\right)^{${posE}}`;
+    out.push(`${knLead}\\dfrac{\\tan x}{${posU}}`);
+    if(e.Q===1&&Math.abs(e.P)>1&&g.pw){
+      out.push(`${knLead}\\dfrac{\\tan x}{${powOf(g,Math.abs(e.P))}}`);
+    }else if(e.Q>1){
+      const radP=radical(powOfParen(g,Math.abs(e.P)),e.Q);
+      out.push(`${knLead}\\dfrac{\\tan x}{${radP}}`);
+      const radF=radical(powOf(g,Math.abs(e.P)),e.Q);
+      if(normTex(radF)!==normTex(radP))out.push(`${knLead}\\dfrac{\\tan x}{${radF}}`);
+    }
+  }else if(e.P>0&&e.Q===1&&e.P>1&&g.pw){
+    out.push(`${knLead}${powOf(g,e.P)}\\,\\tan x`);
+  }else if(e.P>0&&e.Q>1){
+    const radP=radical(powOfParen(g,e.P),e.Q);
+    out.push(`${knLead}${radP}\\,\\tan x`);
+    const radF=radical(powOf(g,e.P),e.Q);
+    if(normTex(radF)!==normTex(radP))out.push(`${knLead}${radF}\\,\\tan x`);
+  }
+  return dedupSteps(out);
+}
+
+function mulIntoOneNum(uPart,dRaw){
+  if(!uPart.startsWith('\\dfrac{1}{')||!uPart.endsWith('}'))return null;
+  if(/^\\d?frac\{/.test(dRaw)||dRaw.charAt(0)==='-'||needsParen(dRaw))return null;
+  const uDen=uPart.slice(10,-1);
+  return `\\dfrac{${dRaw}}{${uDen}}`;
+}
+
+function buildConstMulSteps(p,uPartLast,wasMerged){
+  const du=p.duInfo;
+  if(!du||du.quad||du.secCombine)return[];
+  const dcNum=du.sgn*du.cNum,dcDen=du.cDen;
+  if(dcNum===1&&dcDen===1)return[];
+  const kn=p.knCoef;
+  const g1=gcd(Math.abs(kn.num),dcDen);
+  const g2=gcd(Math.abs(dcNum),kn.den);
+  /* ถ้าค่าคงที่ของเศษกับส่วนมี ห.ร.ม. เท่ากับ 1 ให้ข้ามไปคูณรวบเป็นคำตอบเลย */
+  if(g1===1&&g2===1)return[];
+  const n1=kn.num/g1,d1=kn.den/g2;
+  const n2=dcNum/g2,d2=dcDen/g1;
+  let vRest='';
+  if(du.varDen){
+    vRest=`\\dfrac{${du.varNum||'1'}}{${du.varDen}}`;
+  }else{
+    vRest=du.varNum||'';
+  }
+  if(du.sym)vRest=joinMul([vRest,du.sym]);
+  const out=[];
+  /* กรณีเอาพจน์หลังคูณ 1 ขึ้นไปอยู่บนตัวเศษของรากที่ n แล้ว ให้หารตัดทอนบนเศษส่วนนั้นเลย */
+  if(wasMerged&&uPartLast.startsWith('\\dfrac{1}{')&&uPartLast.endsWith('}')&&!du.varDen&&dcDen===1&&dcNum>0){
+    const uDen=uPartLast.slice(10,-1);
+    const s1=coefLead(fx(mf(n1,d1)));
+    const c2Str=n2===1?(vRest?'':'1'):String(n2);
+    const num2=(c2Str&&/^\d/.test(vRest))?`${c2Str}\\cdot ${vRest}`:joinMul([c2Str,vRest]);
+    out.push(`${s1}\\dfrac{${num2}}{${uDen}}`);
+    return out;
+  }
+  const knStr=fx(kn)===''?'1':(fx(kn)==='-'?'-1':fx(kn));
+  const dcTex=dcDen===1?String(dcNum):(dcNum<0?`-\\dfrac{${Math.abs(dcNum)}}{${dcDen}}`:`\\dfrac{${dcNum}}{${dcDen}}`);
+  const vWrap=vRest?((needsParen(vRest)||vRest.charAt(0)==='-')?`\\left(${vRest}\\right)`:vRest):'';
+  const tail=joinMul([uPartLast,vWrap]);
+  /* ดึงค่าคงที่ข้างหลังมาใส่วงเล็บติดกับตัวหน้าสุด */
+  out.push(`${knStr}\\left(${dcTex}\\right)${tail?'\\,'+tail:''}`);
+  /* แสดงผลหลังตัดทอน (หารกัน) ก่อนคูณ */
+  if(!(Math.abs(n2)===1&&d2===1&&n2>0)){
+    const s1=d1===1?String(n1):(n1<0?`-\\dfrac{${Math.abs(n1)}}{${d1}}`:`\\dfrac{${n1}}{${d1}}`);
+    const s2=d2===1?String(n2):(n2<0?`-\\dfrac{${Math.abs(n2)}}{${d2}}`:`\\dfrac{${n2}}{${d2}}`);
+    out.push(`${s1}\\left(${s2}\\right)${tail?'\\,'+tail:''}`);
+  }
+  /* คูณค่าคงที่เข้าด้วยกันก่อนจัดรูปเศษส่วนรวม */
+  const cfNoSym=mf(p.cfTotal.num,p.cfTotal.den);
+  const cfLead=coefLead(fx(cfNoSym));
+  if(tail){
+    out.push(`${cfLead}${tail}`);
+  }
+  return out;
+}
+
+function sxWork(cat,g,e,p){
+  const k=p.k||1;
+  const kLead=k===1?'':(k===-1?'-':String(k));
+  const r=p.rTex;
+  const ptRadParen=termTex(g,e.P,e.Q,'radParen');
+  const ptExp=termTex(g,e.P,e.Q,'exp');
+  const radParenExpr=formatCoefTerm(p.kCoef,ptRadParen);
+  const expExpr=formatCoefTerm(p.kCoef,ptExp);
+  const baseExp=ptExp.num;
+
+  /* ขั้นที่ 1: จัดรูปฟังก์ชัน (ซ่อนอัตโนมัติถ้าเป็น (u)^n อยู่แล้ว) */
+  const rwSteps=buildRewriteSteps(g,e,p,radParenExpr,expExpr);
+  const hasRewrite=rwSteps.length>1;
+  const rwTex=hasRewrite?`y = ${rwSteps.join(' = ')}`:'';
+
+  /* ขั้นที่ 2: แสดงวิธีหาอนุพันธ์ (ขึ้นต้นด้วย dy/dx = d/dx... และไม่ใช้จุด \cdot) */
+  const firstRhs=hasRewrite?`${SX_DDX}${ddxWrap(expExpr)}`:`${SX_DDX}${ddxWrap(p.origExpr)}`;
+  const ch=[DYDX,firstRhs];
+
+  if(k!==1){
+    ch.push(`${kLead}${SX_DDX}${ddxWrap(baseExp)}`);
+  }
+
+  const nWrap=(k!==1)?`\\left(${r}\\right)`:r;
+  const uSub1=`\\left(${g.u}\\right)^{${r}-1}`;
+  const dU=`${SX_DDX}\\left(${g.u}\\right)`;
+
+  ch.push(`${kLead}${nWrap}${uSub1}\\,${dU}`);
+
+  const knTex=fx(p.knCoef);
+  const knLead=coefLead(knTex);
+  const expSteps=buildExpSubSteps(g,e,p);
+  const dv=sxDv(g.u,g.du);
+  const dUChain=dv.map(step=>(needsParen(step)||step.charAt(0)==='-')?`\\left(${step}\\right)`:step);
+
+  const du=p.duInfo;
+  const canCancelConst=(du&&!du.quad&&!du.secCombine)&&(
+    gcd(Math.abs(p.knCoef.num),du.cDen)>1||gcd(du.cNum,p.knCoef.den)>1
+  );
+  const combineKnFrac=uP=>{
+    if(canCancelConst)return null;
+    if(!uP.startsWith('\\dfrac{1}{')||!uP.endsWith('}'))return null;
+    const kn=p.knCoef,absN=Math.abs(kn.num);
+    if(absN===1&&kn.den===1)return null;
+    const uDen=uP.slice(10,-1);
+    const sgn=kn.num<0?'-':'';
+    const dStr=kn.den===1?uDen:`${kn.den}${uDen}`;
+    return `${sgn}\\dfrac{${absN}}{${dStr}}`;
+  };
+  let wasMerged=false,seenOneFrac=false;
+  const maxLen=Math.max(expSteps.length,dUChain.length);
+  for(let idx=0;idx<maxLen;idx++){
+    const uIdx=Math.min(idx,expSteps.length-1);
+    const dIdx=Math.min(idx,dUChain.length-1);
+    const uPart=expSteps[uIdx];
+    const dPart=dUChain[dIdx];
+    const dRaw=dv[dIdx];
+    const isOneFrac=uPart.startsWith('\\dfrac{1}{');
+    const isRadDen=p.P1<0&&p.Q1>1&&uPart.indexOf('\\sqrt')>=0;
+    const dDone=(dIdx===dUChain.length-1);
+    const merged=(isRadDen&&dDone)?mulIntoOneNum(uPart,dRaw):null;
+    if(merged){
+      if(wasMerged&&uIdx===expSteps.length-1)break;
+      ch.push(`${knLead}${merged}`);
+      wasMerged=true;
+    }else if(isOneFrac&&seenOneFrac){
+      const ku=combineKnFrac(uPart);
+      if(ku)ch.push(`${ku}\\,${dPart}`);
+      else ch.push(`${knLead}${uPart}\\,${dPart}`);
+    }else{
+      ch.push(`${knLead}${uPart}\\,${dPart}`);
+    }
+    if(isOneFrac)seenOneFrac=true;
+  }
+
+  /* กรณี u = sec x ให้แสดงการรวมเลขชี้กำลัง (sec x)^(n-1) * sec x อย่างละเอียด */
+  if(p.duInfo&&p.duInfo.secCombine){
+    buildSecCombineSteps(g,e,p,knLead).forEach(st=>ch.push(st));
+  }
+
+  /* ขั้นดึงค่าคงที่ข้างหลังมาใส่วงเล็บติดกับตัวหน้าสุด หรือตัดทอนบนตัวเศษก่อนคูณ */
+  const uPartLast=expSteps[expSteps.length-1];
+  buildConstMulSteps(p,uPartLast,wasMerged).forEach(st=>ch.push(st));
+
+  /* รวบพจน์และจัดรูปคำตอบ */
+  if(normTex(p.ans)!==normTex(ch[ch.length-1])){
+    ch.push(p.ans);
+  }
+
+  return{
+    hasRewrite,
+    rwTex,
+    chain:sxAligned(ch),
+    fin:`\\therefore\\quad ${DYDX} = ${p.ans}`,
+    rules:sxRules(cat,g,e,p,ch)
+  };
+}
+
+function sxLegacy(p){
+  return{
+    hasRewrite:false,
+    rwTex:'',
+    chain:sxAligned([DYDX,p.ans].filter(Boolean)),
+    fin:`\\therefore\\quad ${DYDX} = ${p.ans}`,
+    rules:[SX_POW_DIFF]
+  };
+}
+
+function getW(p,arcSt){
+  if(p.W&&typeof p.W.hasRewrite==='boolean')return p.W;
+  const prevArc=ARC_STYLE;
+  ARC_STYLE=(arcSt==='inv')?'inv':'arc';
+  try{
+    if(p._mkW)return(p.W=p._mkW());
+    if(typeof p.seed==='number'){
+      const pc={arcStyle:ARC_STYLE,mulConst:!!p.mc};
+      const rb=build(p.cat,p.form,pc,p.seed,p.sub);
+      if(rb)return(p.W=rb.W||(rb._mkW?rb._mkW():null));
+    }
+    return(p.W=sxLegacy(p));
+  }finally{ARC_STYLE=prevArc;}
+}
+function sxParts(p,arcSt){
+  const W=getW(p,arcSt);
+  const hasRw=!!(W.hasRewrite&&W.rwTex);
+  const rwHTML=hasRw
+    ?`<div class="sx-box sx-sub"><div class="sx-rh"><span class="sx-pill">ขั้นที่ 1</span>`
+      +`<span class="sx-cap">จัดรูปฟังก์ชันให้อยู่ในรูปเลขยกกำลัง</span></div>`
+      +`<div class="sx-body"><div>\\[ \\displaystyle ${W.rwTex} \\]</div></div></div>`
+    :'';
+  const calcStep=hasRw?'ขั้นที่ 2':'ขั้นที่ 1';
+  const rulesHTML=W.rules.map((t,idx)=>`<div class="sx-rule"><span class="sx-rno">${idx+1}.</span><div class="sx-rm">\\[ \\displaystyle ${t} \\]</div></div>`).join('');
+  return{
+    sub:rwHTML,
+    calc:`<div class="sx-box sx-calc"><div class="sx-rh"><span class="sx-pill">${calcStep}</span>`
+      +`<span class="sx-cap">แสดงวิธีหาอนุพันธ์</span></div><div class="sx-body">\\( ${W.chain} \\)</div></div>`,
+    ans:`<div class="sx-box sx-ans"><span class="sx-pill">🎯 คำตอบ</span><div class="sx-am">\\[ \\displaystyle ${W.fin} \\]</div></div>`,
+    ref:`<div class="sx-box sx-ref sx-ref-main"><div class="sx-rh"><span class="sx-pill">📐 สูตรอ้างอิง</span>`
+      +`<span class="sx-cap">สูตรและสมบัติที่ใช้ในข้อนี้</span></div><div class="sx-rules-wrap">${rulesHTML}</div></div>`,
+    refCont:`<div class="sx-box sx-ref sx-ref-cont" style="display:none"><div class="sx-rh"><span class="sx-pill">📐 สูตรอ้างอิง (ต่อ)</span>`
+      +`<span class="sx-cap">สูตรและสมบัติที่ใช้ในข้อนี้ (ต่อ)</span></div><div class="sx-rules-wrap"></div></div>`
+  };
+}
+
+function buildSolInner(p,c){
+  const isPrint=document.body.classList.contains('printing-mode');
+  const narrow=!isPrint&&isNarrow();
+  const col1=isPrint||(!narrow&&(c?c.cols:($('cols')?$('cols').value:'2'))==='1');
+  const arcSt=c?c.arcStyle:getArcStyle();
+  const s=sxParts(p,arcSt),two=isPrint||(col1&&(c?c.solCols2:($('solCols2')?$('solCols2').checked:true)));
+  const body=two
+    ?`<div class="sx sx-two"><div class="sx-col sx-left">${s.sub}${s.ref}</div><div class="sx-col sx-right">${s.calc}${s.ans}${s.refCont}</div></div>`
+    :`<div class="sx"><div class="sx-col">${s.sub}${s.calc}${s.ans}${s.ref}</div></div>`;
+  return `<div class="sol-h"><span class="sol-badge">✨ แสดงวิธีทำ</span></div>${body}`;
+}
+const solHTML=i=>`<div class="sol hide" id="sol${i}"></div>`;
+function workLinesHTML(c){
+  if(!c.workspace)return '';
+  const n=Math.min(15,Math.max(1,+c.wLines||2));
+  const st=WSTYLES.includes(c.wStyle)?c.wStyle:'dotted';
+  let h='';
+  for(let k=0;k<n;k++)h+=`<div class="wline wl-${st}"></div>`;
+  return h;
+}
+function updateWorkLinesDOM(){
+  const c=cfg(),html=workLinesHTML(c),disp=c.workspace?'':'none';
+  for(let i=0;i<PROBLEMS.length;i++){
+    const el=$('wl'+i);
+    if(el){el.innerHTML=html;el.style.display=disp;}
+  }
+  saveState();
+}
+function cardHTML(p,i,c,wlHTML){
+  const lab=LABEL[p.cat]||'ฟังก์ชัน';
+  const wlh=wlHTML!==undefined?wlHTML:workLinesHTML(c);
+  return `<div class="problem c-${p.cat}" id="pb${i}">
+    <div class="p-head" id="ph${i}">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+        <div class="p-no">${i+1}</div>
+        <span class="p-tag">${lab}</span><span class="p-tag g">${formatTagHTML(p.tag)}</span>
+      </div>
+      <div style="display:flex;gap:5px">
+        <button class="pbtn rr-b" type="button" title="สุ่มข้อนี้ใหม่" onclick="rerollOne(${i})">🎲 สุ่ม</button>
+        <button class="pbtn sol-b" id="sb${i}" type="button" onclick="toggleOne(${i})">เฉลย</button>
+      </div>
+    </div>
+    <div class="p-body" id="qb${i}">\\[ ${p.q} \\]</div>
+    <div class="wlines" id="wl${i}"${c.workspace?'':' style="display:none"'}>${wlh}</div>
+    ${solHTML(i)}
+  </div>`;
+}
+const keyHTML=(p,i)=>`<div class="key-item" id="kk${i}"><b>${i+1}.</b> \\( ${p.ans} \\)</div>`;
+
+function setDisp(el,show){
+  if(!el)return;
+  const v=show?'':'none';
+  if(el.style.display!==v)el.style.display=v;
+}
+function renderHead(cIn){
+  const sub=cIn?cIn.subject:$('subject').value,tch=cIn?cIn.teacher:$('teacher').value;
+  const shT=cIn?cIn.showTitle:$('showTitle').checked,shS=cIn?cIn.showSubTch:$('showSubTch').checked,shSt=cIn?cIn.showStudent:$('showStudent').checked;
+  const subTxt=sub?('วิชา '+sub):'',tchTxt=tch?('อาจารย์ '+tch):'';
+  const pSub=$('pSubject'),pTch=$('pTeacher'),pOrd=$('pOrder');
+  if(pSub&&pSub.textContent!==subTxt)pSub.textContent=subTxt;
+  if(pTch&&pTch.textContent!==tchTxt)pTch.textContent=tchTxt;
+  setDisp($('pTopic'),shT);
+  setDisp($('pSubRow'),shS);
+  setDisp($('pStudentRows'),shSt);
+  setDisp($('sheetHead'),shT||shS||shSt);
+  if(pOrd&&pOrd.textContent!==SHEET_ORDER)pOrd.textContent=SHEET_ORDER;
+}
+function ensureSolTypeset(indices){
+  if(!indices.length)return Promise.resolve();
+  const c=cfg(),toTypeset=[];
+  const isPrint=document.body.classList.contains('printing-mode');
+  const two=isPrint||(!isNarrow()&&c.cols==='1'&&c.solCols2);
+  const mode=two?'2':'1';
+  indices.forEach(i=>{
+    const s=$('sol'+i);
+    if(!s||!PROBLEMS[i])return;
+    if(s.dataset.rendered!==mode){
+      s.innerHTML=buildSolInner(PROBLEMS[i],c);
+      s.dataset.rendered=mode;
+      toTypeset.push(s);
+    }
+  });
+  if(toTypeset.length)return typeset(toTypeset);
+  if(indices.length)fitMathNow(indices.map(i=>$('sol'+i)));
+  return Promise.resolve();
+}
+let LAST_RENDER_CNT=0;
+function clearCardCache(maxN){
+  for(let i=0;i<maxN;i++){
+    delete DOM_CACHE['pb'+i];delete DOM_CACHE['ph'+i];delete DOM_CACHE['qb'+i];
+    delete DOM_CACHE['wl'+i];delete DOM_CACHE['sol'+i];delete DOM_CACHE['sb'+i];delete DOM_CACHE['kk'+i];
+  }
+}
+function render(openState){
+  const c=cfg();
+  renderHead(c);
+  $('ruleBox').classList.toggle('hide',!c.showRule);
+  $('paper').classList.toggle('hide-tags',!c.showTags);
+  clearMath([$('problems'),$('keyGrid')]);
+  clearCardCache(Math.max(LAST_RENDER_CNT,PROBLEMS.length));
+  LAST_RENDER_CNT=PROBLEMS.length;
+  const box=$('problems');box.className='problems'+(c.cols==='2'?' c2':'');
+  $('keyGrid').className='key-grid';
+
+  if(!PROBLEMS.length){
+    box.innerHTML='<div class="empty">กด “🎲 สุ่มโจทย์” เพื่อเริ่มสร้างแบบฝึกหัด</div>';
+    $('key').classList.add('hide');$('keyGrid').innerHTML='';
+    syncToggle();
+    return Promise.resolve();
+  }
+  const wlHTML=workLinesHTML(c);
+  box.innerHTML=PROBLEMS.map((p,i)=>cardHTML(p,i,c,wlHTML)).join('');
+  $('keyGrid').innerHTML=PROBLEMS.map(keyHTML).join('');
+  $('key').classList.toggle('hide',!c.withKey);
+
+  const openIdx=[];
+  if(Array.isArray(openState)){
+    PROBLEMS.forEach((_,i)=>{if(openState[i]){setSolDOM(i,true);openIdx.push(i);}});
+  }
+  syncToggle();saveState();
+  const fastNodes=[];
+  for(let i=0;i<PROBLEMS.length;i++){fastNodes.push($('ph'+i),$('qb'+i));}
+  if(c.withKey)fastNodes.push($('keyGrid'));
+  return typeset(fastNodes).then(()=>openIdx.length?ensureSolTypeset(openIdx):null).then(()=>{syncToggle();});
+}
+function rerollOne(i){
+  if(busy||!PROBLEMS[i])return;
+  const c=cfg(),wasOpen=solVisible(i);
+  const cat=PROBLEMS[i].cat,form=PROBLEMS[i].form;
+  const usedQ=new Set(PROBLEMS.filter((_,j)=>j!==i).map(x=>x.q));
+  const usedSubs=new Set(PROBLEMS.filter((x,j)=>j!==i&&x.cat===cat).map(x=>x.sub));
+  const tot=GEN_COUNT[cat]||4;
+  const availSubs=[];
+  for(let s=1;s<=tot;s++)if(!usedSubs.has(s)&&s!==PROBLEMS[i].sub)availSubs.push(s);
+  let np=null;
+  for(let t=0;t<45&&!np;t++){
+    const pickSub=(t<25&&availSubs.length)?pick(availSubs):undefined;
+    const cand=build(cat,form,c,undefined,pickSub);
+    if(cand&&(!usedQ.has(cand.q)||t>=30))np=cand;
+  }
+  if(!np)return toast('⚠️ สุ่มข้อนี้ใหม่ไม่สำเร็จด้วยการตั้งค่าปัจจุบัน');
+  PROBLEMS[i]=np;
+  const oldCard=$('pb'+i),oldKey=$('kk'+i);
+  if(!oldCard)return;
+  clearMath([oldCard,oldKey]);
+  delete DOM_CACHE['pb'+i];delete DOM_CACHE['ph'+i];delete DOM_CACHE['qb'+i];
+  delete DOM_CACHE['wl'+i];delete DOM_CACHE['sol'+i];delete DOM_CACHE['sb'+i];delete DOM_CACHE['kk'+i];
+  oldCard.outerHTML=cardHTML(PROBLEMS[i],i,c,workLinesHTML(c));
+  const nodes=[$('ph'+i),$('qb'+i)];
+  if(oldKey){oldKey.outerHTML=keyHTML(PROBLEMS[i],i);if(c.withKey)nodes.push($('kk'+i));}
+  if(wasOpen)setSolDOM(i,true);
+  typeset(nodes).then(()=>wasOpen?ensureSolTypeset([i]):null).then(()=>{
+    const el=$('pb'+i);if(!el)return;
+    el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),650);
+    syncToggle();
+  });
+  saveState();toast(`🎲 สุ่มข้อ ${i+1} ใหม่แล้ว`);
+}
+function setSolDOM(i,on){
+  const s=$('sol'+i);if(!s)return;
+  s.classList.toggle('hide',!on);
+  const b=$('sb'+i);
+  if(b)b.textContent=on?'ซ่อน':'เฉลย';
+}
+function setSol(i,on){
+  setSolDOM(i,on);
+  if(on)return ensureSolTypeset([i]);
+  const pb=$('pb'+i);
+  if(pb)fitMathNow([pb]);
+  return Promise.resolve();
+}
+function toggleOne(i){
+  const next=!solVisible(i);
+  setSol(i,next);
+  syncToggle();saveState();
+}
+function showAll(on){
+  const idx=[];
+  for(let i=0;i<PROBLEMS.length;i++){setSolDOM(i,on);if(on)idx.push(i);}
+  syncToggle();
+  return on?ensureSolTypeset(idx):Promise.resolve();
+}
+function toggleAll(){
+  if(!PROBLEMS.length)return toast('⚠️ ยังไม่มีโจทย์ กรุณาสุ่มโจทย์ก่อน');
+  const allOpen=PROBLEMS.every((_,i)=>solVisible(i));
+  showAll(!allOpen).then(()=>saveState());
+  toast(!allOpen?'👁️ แสดงเฉลยทั้งหมด':'🙈 ซ่อนเฉลยทั้งหมด');
+}
+function syncToggle(){
+  const n=PROBLEMS.length;
+  let allOpen=n>0;
+  for(let i=0;i<n;i++){if(!solVisible(i)){allOpen=false;break;}}
+  $('tgIcon').textContent=allOpen?'🙈':'👁️';
+  $('tgLabel').textContent=allOpen?'ซ่อนเฉลย':'แสดงเฉลย';
+  $('btnSol').title=allOpen?'ซ่อนเฉลยทั้งหมด':'แสดงเฉลยทั้งหมด';
+}
+function solVisible(i){
+  const s=$('sol'+i);return !!s&&!s.classList.contains('hide');
+}
+
+/* ============ ระบบจัดหน้าพิมพ์ A4 อัจฉริยะ (Pure Vector 8K & Smart 1B) ============ */
+let PRINT_ACTIVE=false;
+function resetSolRendered(onlyIfTwo){
+  for(let i=0;i<PROBLEMS.length;i++){
+    const s=$('sol'+i);
+    if(!s)continue;
+    if(onlyIfTwo===true){if(s.dataset.rendered==='2')delete s.dataset.rendered;}
+    else if(onlyIfTwo===false){if(s.dataset.rendered!=='2')delete s.dataset.rendered;}
+    else delete s.dataset.rendered;
+  }
+}
+function clearPrintBreaks(){
+  for(let i=0;i<PROBLEMS.length;i++){
+    const el=$('pb'+i);
+    if(el){el.classList.remove('p-break');el.style.removeProperty('--pfit');}
+  }
+  const k=$('key');
+  if(k)k.classList.remove('p-break');
+}
+function clearPrintMode(){
+  if(!PRINT_ACTIVE)return;
+  PRINT_ACTIVE=false;
+  document.body.classList.remove('printing-mode','print-has-sol');
+  if($('problems')&&$('cols'))$('problems').classList.toggle('c2',$('cols').value==='2');
+  clearPrintBreaks();
+  const narrow=isNarrow();
+  const wantTwo=!narrow&&($('cols')?$('cols').value:'1')==='1'&&($('solCols2')?$('solCols2').checked:true);
+  if(!wantTwo)resetSolRendered(true);
+  const openIdx=[];
+  for(let i=0;i<PROBLEMS.length;i++)if(solVisible(i))openIdx.push(i);
+  ensureSolTypeset(openIdx).then(()=>fitMathNow([]));
+}
+function syncPrintMode(){
+  if(!PROBLEMS.length)return Promise.resolve();
+  PRINT_ACTIVE=true;
+  const anySol=PROBLEMS.some((_,i)=>solVisible(i));
+  document.body.classList.add('printing-mode');
+  document.body.classList.toggle('print-has-sol',anySol);
+  if($('problems')&&anySol)$('problems').classList.remove('c2');
+  clearPrintBreaks();
+  resetSolRendered(false);
+  const openIdx=PROBLEMS.map((_,i)=>i).filter(i=>solVisible(i));
+  return ensureSolTypeset(openIdx).then(()=>{
+    const probe=document.createElement('div');
+    probe.style.cssText='position:absolute;visibility:hidden;height:268mm;width:186mm;pointer-events:none';
+    document.body.appendChild(probe);
+    const pageH=probe.offsetHeight||1010;
+    probe.remove();
+
+    const sh=$('sheetHead'),ord=$('pOrder'),rb=$('ruleBox');
+    let headH=0;
+    [sh,ord,rb].forEach(el=>{
+      if(el&&el.offsetParent!==null&&!el.classList.contains('hide'))headH+=el.offsetHeight+8;
+    });
+    const cards=[];
+    for(let i=0;i<PROBLEMS.length;i++){const el=$('pb'+i);if(el)cards.push(el);}
+    const c=cfg();
+    const twoCols=(!anySol&&c.cols==='2');
+    let curY=headH;
+
+    if(twoCols){
+      for(let i=0;i<cards.length;i+=2){
+        const c1=cards[i],c2=cards[i+1];
+        const rowH=Math.max(c1?c1.offsetHeight:0,c2?c2.offsetHeight:0)+11;
+        if(i>0&&curY+rowH>pageH){
+          c1.classList.add('p-break');
+          if(c2)c2.classList.add('p-break');
+          curY=rowH;
+        }else{
+          curY+=rowH;
+        }
+      }
+    }else{
+      cards.forEach((card,idx)=>{
+        const maxCardH=(idx===0)?Math.max(180,pageH-headH-12):pageH-10;
+        for(let pass=0;pass<4;pass++){
+          const h=card.offsetHeight;
+          if(h>maxCardH&&maxCardH>100){
+            const curP=parseFloat(card.style.getPropertyValue('--pfit'))||1;
+            const nextP=Math.max(0.38,curP*(maxCardH/h)*0.94);
+            card.style.setProperty('--pfit',nextP.toFixed(3));
+            fitMathNow([card]);
+          }else break;
+        }
+        const h=card.offsetHeight+10;
+        if(idx>0&&curY+h>pageH){
+          card.classList.add('p-break');
+          curY=h;
+        }else{
+          curY+=h;
+        }
+      });
+    }
+    const keyEl=$('key');
+    if(keyEl&&!keyEl.classList.contains('hide')){
+      const kh=keyEl.offsetHeight+16;
+      if(curY+kh>pageH)keyEl.classList.add('p-break');
+    }
+  });
+}
+function doPrint(){
+  if(!PROBLEMS.length)return toast('⚠️ ยังไม่มีโจทย์ กรุณาสุ่มโจทย์ก่อน');
+  toast('🖨️ กำลังจัดหน้าเอกสาร A4 (Pure Vector 8K)...');
+  syncPrintMode().then(()=>{
+    setTimeout(()=>{window.print();},120);
+  });
+}
+window.addEventListener('beforeprint',()=>{if(!PRINT_ACTIVE)syncPrintMode();});
+window.addEventListener('afterprint',clearPrintMode);
+if(window.matchMedia){
+  const mqPrint=window.matchMedia('print');
+  if(mqPrint.addEventListener)mqPrint.addEventListener('change',e=>{if(e.matches){if(!PRINT_ACTIVE)syncPrintMode();}else clearPrintMode();});
+}
+
+
+/* ===================== บันทึกชุดแบบฝึกหัด ===================== */
+function saveSet(){
+  if(!PROBLEMS.length)return toast('⚠️ ยังไม่มีโจทย์ให้บันทึก');
+  const sets=getSets();
+  const name=($('setName').value||'').trim().slice(0,60)||('แบบฝึกหัดชุดที่ '+(sets.length+1));
+  const slim=PROBLEMS.map(p=>({cat:p.cat,form:p.form,sub:p.sub,tag:p.tag,u:p.u,q:p.q,ans:p.ans,seed:p.seed,mc:p.mc}));
+  sets.unshift({id:Date.now(),name,cfg:cfg(),problems:slim});
+  let list=sets.slice(0,30),ok=false;
+  while(list.length){if(putSets(list)){ok=true;break;}list=list.slice(0,list.length-1);}
+  $('setName').value='';renderSets();
+  toast(ok?('💾 บันทึกชุด «'+name+'» แล้ว'):'⚠️ พื้นที่จัดเก็บเต็ม — บันทึกไม่สำเร็จ');
+}
+function loadSet(id){
+  const s=getSets().find(x=>x.id===id);if(!s)return;
+  const ps=Array.isArray(s.problems)?s.problems.filter(validP):[];
+  if(!ps.length)return toast('⚠️ ชุดนี้เสียหายหรือว่างเปล่า');
+  applyCfg(s.cfg);PROBLEMS=ps;
+  if(window.innerWidth<=1080&&!document.body.classList.contains('hide-side'))setSide(false);
+  scrollWorksheetTop();
+  render(null).then(()=>toast('📂 โหลดชุด «'+s.name+'» แล้ว'));
+}
+function delSet(id){putSets(getSets().filter(x=>x.id!==id));renderSets();toast('🗑️ ลบชุดแล้ว');}
+function renderSets(){
+  const s=getSets();
+  $('savedList').innerHTML=s.length?s.map(x=>`<span class="chip"><span class="nm">${esc(x.name)}</span>`
+    +`<small style="color:var(--muted)">(${(x.problems||[]).length})</small>`
+    +`<button type="button" class="load" onclick="loadSet(${x.id})">โหลด</button>`
+    +`<button type="button" onclick="delSet(${x.id})">✕</button></span>`).join('')
+    :'<span style="font-size:12px;color:var(--muted)">— ยังไม่มีชุดที่บันทึกไว้ —</span>';
+}
+let MODAL_MODE='clear';
+function openConfirmModal(mode){
+  MODAL_MODE=mode;
+  const m=$('confirmModal');if(!m)return;
+  if(mode==='reset'){
+    $('confirmTitle').textContent='🔄 ยืนยันการคืนค่าเริ่มต้นทั้งหมด';
+    $('confirmMsg').textContent='ต้องการคืนค่าการตั้งค่าทั้งหมดกลับเป็นค่าเริ่มต้น และสุ่มโจทย์ชุดใหม่ใช่หรือไม่?';
+    $('confirmOkBtn').textContent='ยืนยันคืนค่าเริ่มต้น';
+  }else{
+    $('confirmTitle').textContent='🗑️ ยืนยันการล้างบันทึก';
+    $('confirmMsg').textContent='ต้องการลบบันทึกชุดแบบฝึกหัดทั้งหมดที่บันทึกไว้ใช่หรือไม่?';
+    $('confirmOkBtn').textContent='ยืนยันลบข้อมูล';
+  }
+  m.classList.add('on');
+}
+function clearAll(){openConfirmModal('clear');}
+function askResetDefaults(){openConfirmModal('reset');}
+function closeConfirmModal(){
+  const m=$('confirmModal');
+  if(m)m.classList.remove('on');
+}
+function runModalConfirm(){
+  const mode=MODAL_MODE;
+  closeConfirmModal();
+  if(mode==='reset')resetDefaults();
+  else{
+    SETS_CACHE=[];
+    try{localStorage.removeItem(K_SETS);}catch(e){}
+    renderSets();toast('🗑️ ล้างบันทึกชุดแบบฝึกหัดเรียบร้อย');
+  }
+}
+function resetDefaults(){
+  const defCfg={
+    cats:['poly'],
+    forms:['pow','recip','root','recroot'],
+    count:10,arcStyle:'inv',
+    cols:'1',mathScale:100,
+    showTitle:true,showSubTch:true,showStudent:true,showTags:true,
+    mulConst:false,solCols2:true,
+    workspace:false,wLines:2,wStyle:'dotted',
+    withKey:true,showRule:true,
+    subject:'แคลคูลัสมูลฐานสำหรับวิศวกร',teacher:'รศ.ดร.พายัพ เกตุชั่ง'
+  };
+  applyCfg(defCfg);
+  if($('setName'))$('setName').value='';
+  try{localStorage.removeItem(K_STATE);}catch(e){}
+  generate(true);
+  toast('🔄 คืนค่าเริ่มต้นทั้งหมดเรียบร้อย');
+}
+
+/* ===================== เริ่มต้น ===================== */
+let tmr;
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');
+  clearTimeout(tmr);tmr=setTimeout(()=>t.classList.remove('on'),3600);}
+
+[...CAT_OPTS,...FORM_OPTS].forEach(({el,inp})=>{
+  inp.addEventListener('change',()=>{
+    const winY=window.scrollY;
+    el.classList.toggle('on',inp.checked);
+    const c=cfg();
+    if(c.cats.length&&c.forms.length&&PROBLEMS.length)generate(false);
+    else saveState();
+    requestAnimationFrame(()=>{if(window.scrollY!==winY)window.scrollTo(window.scrollX,winY);});
+  });
+});
+ARC_RADIOS.forEach(r=>{
+  r.addEventListener('change',()=>{
+    const winY=window.scrollY;
+    const keepScroll=()=>{if(window.scrollY!==winY)window.scrollTo(window.scrollX,winY);};
+    syncSegs();
+    if(!PROBLEMS.length||!PROBLEMS.some(p=>p.cat==='arc')){
+      saveState();requestAnimationFrame(keepScroll);
+      if(PROBLEMS.length)toast('✏️ ปรับรูปแบบฟังก์ชันผกผันแล้ว');
+      return;
+    }
+    const open=PROBLEMS.map((_,i)=>solVisible(i));
+    if(rebuildAll())render(open).then(()=>{keepScroll();toast('✏️ ปรับรูปแบบฟังก์ชันผกผันแล้ว (โจทย์ชุดเดิม)');});
+    else render(open).then(keepScroll);
+  });
+});
+let SCALE_RAF=0;
+function updateMathScale(val,save){
+  val=+val||100;
+  if($('mathScaleVal'))$('mathScaleVal').textContent=val+'%';
+  const p=$('paper');
+  if(p)p.style.setProperty('--math-scale',(val/100).toFixed(2));
+  cancelAnimationFrame(SCALE_RAF);
+  SCALE_RAF=requestAnimationFrame(()=>fitMathNow([]));
+  if(save!==false)saveState();
+}
+if($('mathScale')){
+  $('mathScale').addEventListener('input',e=>updateMathScale(e.target.value,false));
+  $('mathScale').addEventListener('change',e=>updateMathScale(e.target.value,true));
+}
+
+const REGEN=['count','mulConst'];
+const HEADONLY=['subject','teacher','showTitle','showSubTch','showStudent'];
+const WSONLY=['workspace','wLines','wStyle'];
+['count','mulConst','solCols2','cols','wLines','wStyle',
+ 'subject','teacher','showTitle','showSubTch','showStudent','showTags','workspace','withKey','showRule']
+ .forEach(id=>{const el=$(id);if(!el)return;el.addEventListener('change',()=>{
+   const winY=window.scrollY;
+   const keepScroll=()=>{if(window.scrollY!==winY)window.scrollTo(window.scrollX,winY);};
+   syncSegs();
+   if(HEADONLY.includes(id)){renderHead(null);saveState();requestAnimationFrame(keepScroll);return;}
+   if(WSONLY.includes(id)){updateWorkLinesDOM();requestAnimationFrame(keepScroll);return;}
+   if(id==='showTags'){
+     $('paper').classList.toggle('hide-tags',!$('showTags').checked);
+     saveState();requestAnimationFrame(keepScroll);return;
+   }
+   if(id==='showRule'){
+     const show=$('showRule').checked;
+     $('ruleBox').classList.toggle('hide',!show);
+     if(show)fitMathNow([$('ruleBox')]);
+     saveState();requestAnimationFrame(keepScroll);return;
+   }
+   if(id==='withKey'){
+     const show=$('withKey').checked;
+     $('key').classList.toggle('hide',!show);
+     if(show)typeset($('keyGrid')).then(keepScroll);
+     saveState();requestAnimationFrame(keepScroll);return;
+   }
+   if(id==='cols'||id==='solCols2'){
+     if(id==='cols')$('problems').className='problems'+($('cols').value==='2'?' c2':'');
+     resetSolRendered(null);
+     const openIdx=PROBLEMS.map((_,i)=>i).filter(i=>solVisible(i));
+     ensureSolTypeset(openIdx).then(keepScroll);
+     saveState();return;
+   }
+   if(!PROBLEMS.length){saveState();return;}
+   if(REGEN.includes(id)){generate(false);requestAnimationFrame(keepScroll);}
+ });});
+document.addEventListener('keydown',e=>{
+  if($('confirmModal')&&$('confirmModal').classList.contains('on')){
+    if(e.key==='Escape')closeConfirmModal();
+    return;
+  }
+  if((e.ctrlKey||e.metaKey)&&(e.key==='p'||e.key==='P')){e.preventDefault();doPrint();return;}
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const tg=e.target.tagName;
+  if(tg==='INPUT'||tg==='SELECT'||tg==='TEXTAREA'||e.target.isContentEditable)return;
+  if(e.key==='Escape'){if(!document.body.classList.contains('hide-side'))setSide(false);return;}
+  const k=e.key.toLowerCase();
+  if(k==='r')generate(true);
+  else if(k==='a')toggleAll();
+  else if(k==='d')toggleTheme();
+  else if(k==='s')toggleSide();
+});
+
+/* ===== v15 Responsive+ : ย่อสมการให้พอดีความกว้าง (แทนการเลื่อนแนวนอน) ===== */
+const FIT_MIN=0.35;
+const FIT_BOX='.sx-rule, .sx-box, .sol, .key-item, .p-body, #ruleBox, .problem, .paper';
+function balanceSolColsBatch(roots){
+  const isPrint=document.body.classList.contains('printing-mode');
+  const narrow=!isPrint&&isNarrow();
+  const sxList=[];
+  for(let r=0;r<roots.length;r++){
+    const found=roots[r].querySelectorAll('.sol:not(.hide) .sx.sx-two');
+    for(let j=0;j<found.length;j++)sxList.push(found[j]);
+  }
+  if(!sxList.length)return;
+  const items=[];
+  /* Phase 1 (Write): รีเซ็ตโครงสร้างคอลัมน์ของทุกข้อรวดเดียว */
+  for(let i=0;i<sxList.length;i++){
+    const sx=sxList[i];
+    let refs=sx._refs;
+    if(!refs){
+      const colL=sx.querySelector('.sx-left'),colR=sx.querySelector('.sx-right');
+      const refMain=sx.querySelector('.sx-ref-main'),refCont=sx.querySelector('.sx-ref-cont');
+      refs=sx._refs={colL,colR,refMain,refCont,
+        wrapMain:refMain?refMain.querySelector('.sx-rules-wrap'):null,
+        wrapCont:refCont?refCont.querySelector('.sx-rules-wrap'):null};
+    }
+    const{colL,colR,refMain,refCont,wrapMain,wrapCont}=refs;
+    if(!colL||!colR)continue;
+    if(wrapMain&&wrapCont){
+      while(wrapCont.firstChild)wrapMain.appendChild(wrapCont.firstChild);
+      refCont.style.display='none';
+    }
+    if(refMain){
+      refMain.style.display='';
+      if(refMain.parentElement!==colL)colL.appendChild(refMain);
+    }
+    sx.classList.remove('sx-stack');
+    sx.style.removeProperty('--col-l');sx.style.removeProperty('--col-r');
+    items.push(refs);
+    refs.sx=sx;
+  }
+  /* Phase 2 (Read): วัดความกว้างของสมการทั้งซ้ายและขวารวดเดียว */
+  const maxW=el=>{
+    let m=120;
+    const svgs=el.querySelectorAll('mjx-container>svg');
+    for(let k=0;k<svgs.length;k++){const w=svgs[k].getBoundingClientRect().width;if(w>m)m=w;}
+    return m;
+  };
+  const active=[];
+  for(let i=0;i<items.length;i++){
+    const it=items[i];
+    const W=it.sx.clientWidth;
+    if(!W)continue;
+    it.W=W;
+    it.wL=narrow?0:maxW(it.colL)+32;
+    it.wR=narrow?0:maxW(it.colR)+32;
+    active.push(it);
+  }
+  /* Phase 3 (Write): กำหนดสัดส่วนคอลัมน์หรือสลับเป็น Stack รวดเดียว */
+  const measureItems=[];
+  for(let i=0;i<active.length;i++){
+    const it=active[i];
+    const{sx,colR,refMain,wrapMain,W,wL,wR}=it;
+    if(narrow||(!isPrint&&(W<520||(wL+wR+16>W&&(wL>W*0.48||wR>W*0.58))))){
+      sx.classList.add('sx-stack');
+      if(refMain)colR.appendChild(refMain);
+      continue;
+    }
+    const ratio=Math.min(1.32,Math.max(0.75,wR/Math.max(1,wL)));
+    sx.style.setProperty('--col-l','1fr');
+    sx.style.setProperty('--col-r',ratio.toFixed(2)+'fr');
+    if(refMain&&wrapMain)measureItems.push(it);
+  }
+  if(!measureItems.length)return;
+  /* Phase 4 (Read): วัดความสูงของคอลัมน์ซ้าย-ขวาและรายการสูตรอ้างอิงรวดเดียว */
+  const sumH=(el,exclude)=>{
+    const ch=el.children;let s=0;
+    for(let k=0;k<ch.length;k++){const c=ch[k];if(c!==exclude&&c.style.display!=='none')s+=c.offsetHeight+10;}
+    return s;
+  };
+  const moves=[];
+  for(let i=0;i<measureItems.length;i++){
+    const it=measureItems[i];
+    const{colL,colR,refMain,refCont,wrapMain,wrapCont}=it;
+    const hL0=sumH(colL,refMain),hR0=sumH(colR,refCont),refH=refMain.offsetHeight+10;
+    if(hL0>=hR0+refH){
+      moves.push({type:'all',colR,refMain,refCont});
+    }else if(hL0+refH>hR0+24&&refCont&&wrapCont){
+      const rules=[...wrapMain.children];
+      if(rules.length>=2){
+        let bestK=0,bestDiff=(hL0+refH)-hR0;
+        const headH=42;
+        const rHeights=rules.map(r=>r.offsetHeight+5);
+        let totalRH=0;
+        for(let k=0;k<rHeights.length;k++)totalRH+=rHeights[k];
+        let moveH=0;
+        for(let k=1;k<rules.length;k++){
+          moveH+=rHeights[rules.length-k];
+          const newL=hL0+headH+(totalRH-moveH);
+          const newR=hR0+headH+moveH;
+          const diff=Math.abs(newL-newR);
+          if(diff<bestDiff){bestDiff=diff;bestK=k;}
+        }
+        if(bestK>0)moves.push({type:'split',refCont,wrapCont,rules,bestK});
+      }
+    }
+  }
+  /* Phase 5 (Write): ย้ายกล่องสูตรอ้างอิงให้สมดุลรวดเดียว */
+  for(let i=0;i<moves.length;i++){
+    const m=moves[i];
+    if(m.type==='all'){
+      m.colR.insertBefore(m.refMain,m.refCont);
+    }else{
+      m.refCont.style.display='';
+      for(let k=m.rules.length-m.bestK;k<m.rules.length;k++)m.wrapCont.appendChild(m.rules[k]);
+    }
+  }
+}
+function fitMathScaleBatch(roots){
+  const svgs=[];
+  for(let r=0;r<roots.length;r++){
+    const found=roots[r].querySelectorAll('mjx-container>svg');
+    for(let j=0;j<found.length;j++){
+      if(!found[j].closest('.hide'))svgs.push(found[j]);
+    }
+  }
+  if(!svgs.length)return;
+  const boxMap=new WeakMap();
+  const getAvailW=box=>{
+    let v=boxMap.get(box);
+    if(v!==undefined)return v;
+    const cs=getComputedStyle(box);
+    const pl=parseFloat(cs.paddingLeft)||0,pr=parseFloat(cs.paddingRight)||0;
+    let extra=0;
+    if(box.classList.contains('key-item')){
+      const bEl=box.querySelector('b');
+      if(bEl)extra=bEl.offsetWidth+12;
+    }else if(box.classList.contains('sx-rule')){
+      const rno=box.querySelector('.sx-rno');
+      if(rno)extra=rno.offsetWidth+10;
+    }
+    v=box.clientWidth-pl-pr-extra-4;
+    boxMap.set(box,v);
+    return v;
+  };
+  const jobs=[];
+  for(let i=0;i<svgs.length;i++){
+    const s=svgs[i],r=s.getBoundingClientRect();
+    if(!r.width)continue;
+    const box=s.parentElement&&s.parentElement.closest(FIT_BOX);
+    if(!box)continue;
+    const availW=getAvailW(box);
+    if(availW<=20||r.width<=availW+0.5)continue;
+    jobs.push([s,Math.max(FIT_MIN,(availW/r.width)*0.995)]);
+  }
+  for(let i=0;i<jobs.length;i++)jobs[i][0].style.fontSize=jobs[i][1].toFixed(3)+'em';
+}
+const SHEET_CREDITS=document.querySelector('#paper .sheet-credits');
+function fitMathNow(scope){
+  const paper=$('paper');if(!paper)return;
+  const hasScope=Array.isArray(scope)&&scope.length>0;
+  const roots=hasScope?scope.filter(el=>el&&paper.contains(el)):[];
+  if(hasScope&&!roots.length)return;
+  const targets=roots.length?roots.map(el=>el.closest('.problem, #key, #ruleBox')||el):[paper];
+  const uniq=targets.includes(paper)?[paper]:[...new Set(targets)];
+  for(let i=0;i<uniq.length;i++){
+    const svgs=uniq[i].querySelectorAll('mjx-container>svg');
+    for(let j=0;j<svgs.length;j++){if(svgs[j].style.fontSize)svgs[j].style.fontSize='';}
+  }
+  balanceSolColsBatch(uniq);
+  fitMathScaleBatch(uniq);
+  if(!hasScope||uniq.length>1){
+    const cred=SHEET_CREDITS;
+    if(cred){
+      cred.style.fontSize='';
+      const cw=cred.clientWidth,sw=cred.scrollWidth;
+      if(cw>20&&sw>cw){
+        const cur=parseFloat(getComputedStyle(cred).fontSize)||9;
+        cred.style.fontSize=Math.max(3.5,cur*(cw/sw)*0.98).toFixed(2)+'px';
+      }
+    }
+  }
+}
+(function setupFitMath(){
+  const paper=$('paper');if(!paper)return;
+  let raf=0,lastW=-1,lastNarrow=isNarrow();
+  const later=()=>{
+    cancelAnimationFrame(raf);
+    raf=requestAnimationFrame(()=>{
+      const nowNarrow=isNarrow();
+      if(nowNarrow!==lastNarrow){
+        lastNarrow=nowNarrow;
+        syncSegs();
+        resetSolRendered(null);
+        const openIdx=[];
+        for(let i=0;i<PROBLEMS.length;i++)if(solVisible(i))openIdx.push(i);
+        if(openIdx.length){ensureSolTypeset(openIdx);return;}
+      }
+      fitMathNow([]);
+    });
+  };
+  if(window.ResizeObserver){
+    new ResizeObserver(es=>{
+      const w=Math.round(es[0].contentRect.width);
+      if(w!==lastW){lastW=w;later();}
+    }).observe(paper);
+  }
+  window.addEventListener('resize',later,{passive:true});
+  window.addEventListener('orientationchange',()=>setTimeout(later,250));
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(later).catch(()=>{});
+  document.addEventListener('touchstart',()=>{},{passive:true});
+})();
+
+let HEAD_RAF=0;
+['subject','teacher'].forEach(id=>{
+  const el=$(id);
+  if(el)el.addEventListener('input',()=>{
+    cancelAnimationFrame(HEAD_RAF);
+    HEAD_RAF=requestAnimationFrame(()=>renderHead(null));
+    saveState();
+  });
+});
+const STATIC_MATH_NODES=[
+  $('fLine'),$('pTopic'),$('ruleBox'),
+  ...document.querySelectorAll('#side .sec h3, #side .fsym, #side .sg1, #side .tlbl')
+].filter(Boolean);
+(function init(){
+  let ui={};try{ui=JSON.parse(lsGet(K_UI))||{};}catch(e){ui={};}
+  setTheme(ui.theme==='dark'?'dark':'light');
+  setSide(window.innerWidth>1080);
+  window.addEventListener('resize',syncTopbarH,{passive:true});
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(syncTopbarH).catch(()=>{});
+  let open=null,applied=false;
+  try{
+    const st=JSON.parse(lsGet(K_STATE));
+    if(st&&typeof st==='object'){
+      if(st.cfg&&typeof st.cfg==='object'){applyCfg(st.cfg);applied=true;}
+      PROBLEMS=Array.isArray(st.problems)?st.problems.filter(validP):[];
+      open=Array.isArray(st.open)?st.open:null;
+    }
+  }catch(e){PROBLEMS=[];}
+  if(!applied){updateMathScale(100,false);syncSegs();}
+  renderSets();syncToggle();
+  typeset(STATIC_MATH_NODES);
+  PROBLEMS.length?render(open):generate(false);
+})();
+</script>
+</body>
+</html>
