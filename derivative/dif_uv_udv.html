@@ -880,11 +880,42 @@ function quotDenomPair(vStr){
   return{raw,simp:raw};
 }
 
-/* ตัดทอน x ในตัวเศษเมื่อตัวส่วนเป็น x เดี่ยว (เช่น 4x/x -> 4, 3x^2 \ln x / x -> 3x \ln x) */
+const RE_NORM_SP=/\\,|\s+/g;
+const RE_DEN_MONO=/^(\d*)x(?:\^\{(\d+)\})?$/;
+const RE_DEN_EXP=/^e\^\{(\d*)x\}$/;
+const RE_DEN_AX=/^(\d+)\^\{x\}$/;
+const RE_DEN_FN=/^(\\operatorname\{(?:sech|csch)\}|\\(?:ln|sin|cos|tan|sec|csc|cot|sinh|cosh|tanh|coth))(?:\^\{(\d+)\})?(\\left\([^)]+\\right\)|\s+[a-zA-Z0-9]+)$/;
+const RE_NUM_XK=/^(\d*)x(?:\^\{(\d+)\})?(.*)$/;
+
+/* จัดรูปตัวส่วน v^2 สำหรับกฎผลหาร */
+function quotDenomPair(vStr){
+  const v=String(vStr||'').trim();
+  const raw=`${paren(v)}^{2}`;
+  let m;
+  if((m=v.match(RE_DEN_MONO))){
+    const a=m[1]?+m[1]:1,k=m[2]?+m[2]:1,a2=a*a;
+    return{raw,simp:`${a2===1?'':a2}x^{${k*2}}`,baseType:'x',baseExp:k,totExp:k*2,coef2:a2};
+  }
+  if((m=v.match(RE_DEN_EXP))){
+    const a=m[1]?+m[1]:1;
+    return{raw,simp:`e^{${a*2}x}`,baseType:'exp',arg:`${a}x`,totArg:`${a*2}x`};
+  }
+  if((m=v.match(RE_DEN_AX))){
+    return{raw,simp:`${m[1]}^{2x}`,baseType:'ax',base:m[1]};
+  }
+  if((m=v.match(RE_DEN_FN))){
+    const fn=m[1],n=m[2]?+m[2]:1,arg=m[3];
+    return{raw,simp:`${fn}^{${n*2}}${arg}`,baseType:'fn',fn,arg,baseExp:n,totExp:n*2};
+  }
+  return{raw,simp:raw,baseType:'other'};
+}
+
+/* ตัดทอน x ในตัวเศษเมื่อตัวส่วนเป็น x เดี่ยว เฉพาะกรณีตัวเศษเป็นเอกนามผลคูณ (ไม่ใช่ผลบวก/ลบ เช่น x^2 - 5x + 1) */
 function simplifyFracOverX(top,den){
-  if(den!=='x')return `\\dfrac{${top}}{${den}}`;
-  const m=String(top||'').trim().match(RE_NUM_XK);
-  if(!m)return `\\dfrac{${top}}{${den}}`;
+  const tStr=String(top||'').trim();
+  if(den!=='x'||needsParen(tStr))return `\\dfrac{${tStr}}{${den}}`;
+  const m=tStr.match(RE_NUM_XK);
+  if(!m)return `\\dfrac{${tStr}}{${den}}`;
   const cStr=m[1]||'',k=m[2]?+m[2]:1,rest=(m[3]||'').trim();
   const newX=k===1?'':(k===2?'x':`x^{${k-1}}`);
   if(!newX&&!rest)return cStr||'1';
@@ -893,6 +924,117 @@ function simplifyFracOverX(top,den){
     return `${cStr}${rClean}`;
   }
   return `${cStr}${newX}${rest}`;
+}
+
+/* ตรวจสอบและตัดทอนตัวคูณร่วมในตัวเศษกับตัวส่วนของกฎผลหาร (เช่น ดึง \operatorname{sech} x, \sec x, \ln x, x^k, e^{ax}, a^x หรือวงเล็บ v(x) ออกมาตัดกับตัวส่วน) */
+function divideTermByBase(tex,dp){
+  const s=String(tex||'').trim();
+  if(needsParen(s)||matchTopFrac(s))return null;
+  if(dp.baseType==='fn'){
+    const fn=dp.fn,arg=dp.arg;
+    const escFn=fn.replace(/[\\{}]/g,'\\$&'),escArg=arg.replace(/[\\()[\]{}+*?^$.|]/g,'\\$&');
+    const re=new RegExp(`^(.*?)(?:\\\\,)?${escFn}(?:\\^\\{(\\d+)\\})?${escArg}(.*)$`);
+    const m=s.match(re);
+    if(!m)return null;
+    const p=m[2]?+m[2]:1;
+    return{pow:p, reduce:c=>{
+      const rem=p-c;
+      const mid=rem===0?'':`${fn}${rem===1?'':`^{${rem}}`}${arg}`;
+      let L=(m[1]||'').trim(),R=(m[3]||'').trim();
+      if(!mid){
+        if(L.endsWith('\\,'))L=L.slice(0,-2).trim();
+        if(R.startsWith('\\,'))R=R.slice(2).trim();
+        if(!L&&!R)return '1';
+        if(!L)return R;
+        if(!R)return L;
+        return `${L}\\,${R}`;
+      }
+      return `${L?(L.endsWith('\\,')?L:L+'\\,'):''}${mid}${R}`;
+    }};
+  }
+  if(dp.baseType==='x'){
+    const m=s.match(RE_NUM_XK);
+    if(!m)return null;
+    const cStr=m[1]||'',k=m[2]?+m[2]:1,rest=(m[3]||'').trim();
+    if(rest.startsWith('^'))return null;
+    return{pow:k, reduce:c=>{
+      const rem=k-c;
+      const xPart=rem===0?'':(rem===1?'x':`x^{${rem}}`);
+      if(!xPart&&!rest)return cStr||'1';
+      if(!xPart){
+        const rClean=rest.startsWith('\\,')?rest.slice(2).trim():rest;
+        return `${cStr}${rClean}`;
+      }
+      return `${cStr}${xPart}${rest}`;
+    }};
+  }
+  if(dp.baseType==='exp'){
+    const escArg=dp.arg.replace(/[\\()[\]{}+*?^$.|]/g,'\\$&');
+    const re=new RegExp(`^(.*?)e\\^\\{${escArg}\\}(.*)$`);
+    const m=s.match(re);
+    if(!m)return null;
+    return{pow:1, reduce:()=>{
+      let L=(m[1]||'').trim(),R=(m[2]||'').trim();
+      if(L.endsWith('\\,'))L=L.slice(0,-2).trim();
+      if(R.startsWith('\\,'))R=R.slice(2).trim();
+      if(!L&&!R)return '1';
+      if(!L)return R;
+      if(!R)return L;
+      return `${L}${R.startsWith('(')||R.startsWith('\\')?'':'\\,'}${R}`;
+    }};
+  }
+  if(dp.baseType==='ax'){
+    const re=new RegExp(`^(.*?)${dp.base}\\^\\{x\\}(.*)$`);
+    const m=s.match(re);
+    if(!m)return null;
+    return{pow:1, reduce:()=>{
+      let L=(m[1]||'').trim(),R=(m[2]||'').trim();
+      if(L.endsWith('\\,'))L=L.slice(0,-2).trim();
+      if(R.startsWith('\\,'))R=R.slice(2).trim();
+      if(!L&&!R)return '1';
+      if(!L)return R;
+      if(!R)return L;
+      return `${L}${R.startsWith('(')||R.startsWith('\\')?'':'\\,'}${R}`;
+    }};
+  }
+  return null;
+}
+
+function cancelQuotCommon(p1,p2,dp){
+  const d1=divideTermByBase(p1.tex,dp),d2=divideTermByBase(p2.tex,dp);
+  if(!d1||!d2)return null;
+  if(dp.baseType==='fn'){
+    const c=Math.min(d1.pow,d2.pow,dp.totExp);
+    if(c<=0)return null;
+    const n1={sgn:p1.sgn,tex:d1.reduce(c)},n2={sgn:p2.sgn,tex:d2.reduce(c)};
+    const top=combineSignedTerms(n1,'-',n2);
+    const rem=dp.totExp-c;
+    if(rem===0)return top;
+    const den=`${dp.fn}${rem===1?'':`^{${rem}}`}${dp.arg}`;
+    return `\\dfrac{${top}}{${den}}`;
+  }
+  if(dp.baseType==='x'){
+    const c=Math.min(d1.pow,d2.pow,dp.totExp);
+    if(c<=0)return null;
+    const n1={sgn:p1.sgn,tex:d1.reduce(c)},n2={sgn:p2.sgn,tex:d2.reduce(c)};
+    const top=combineSignedTerms(n1,'-',n2);
+    const rem=dp.totExp-c;
+    const c2=dp.coef2===1?'':dp.coef2;
+    if(rem===0)return c2?`\\dfrac{${top}}{${c2}}`:top;
+    const den=`${c2}${rem===1?'x':`x^{${rem}}`}`;
+    return `\\dfrac{${top}}{${den}}`;
+  }
+  if(dp.baseType==='exp'){
+    const n1={sgn:p1.sgn,tex:d1.reduce(1)},n2={sgn:p2.sgn,tex:d2.reduce(1)};
+    const top=combineSignedTerms(n1,'-',n2);
+    return `\\dfrac{${top}}{e^{${dp.arg}}}`;
+  }
+  if(dp.baseType==='ax'){
+    const n1={sgn:p1.sgn,tex:d1.reduce(1)},n2={sgn:p2.sgn,tex:d2.reduce(1)};
+    const top=combineSignedTerms(n1,'-',n2);
+    return `\\dfrac{${top}}{${dp.base}^{x}}`;
+  }
+  return null;
 }
 
 function numVal(id,def,lo,hi){
@@ -1717,7 +1859,8 @@ function buildDiff(catU, catV, form, fSubU, fSubV){
       }
     } else {
       qTex = `y = \\dfrac{${u.u}}{${v.u}}`;
-      const denom = quotDenomPair(v.u).simp;
+      const dp = quotDenomPair(v.u);
+      const denom = dp.simp;
       if (catU === 'poly' && catV === 'poly' && u.P && v.P) {
          const n1P = mulP(v.P, u.dP), n2P = mulP(u.P, v.dP), numP = subP(n1P, n2P);
          const st25 = `\\dfrac{${mulTermStep(v.u, u.du)} - ${mulTermStep(u.u, v.du)}}{${denom}}`;
@@ -1730,7 +1873,14 @@ function buildDiff(catU, catV, form, fSubU, fSubV){
          const p1 = stdProductTerm(v.u, u.du);
          const p2 = stdProductTerm(u.u, v.du);
          const topCombined = combineSignedTerms(p1, '-', p2);
-         ansTex = `\\dfrac{${topCombined}}{${denom}}`;
+         const rawAns = `\\dfrac{${topCombined}}{${denom}}`;
+         const canceledAns = cancelQuotCommon(p1, p2, dp);
+         if (canceledAns && normTex(canceledAns) !== normTex(rawAns)) {
+           polySteps = [rawAns, canceledAns];
+           ansTex = canceledAns;
+         } else {
+           ansTex = rawAns;
+         }
       }
     }
 
