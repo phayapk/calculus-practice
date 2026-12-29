@@ -855,38 +855,6 @@ const RE_DEN_AX=/^(\d+)\^\{x\}$/;
 const RE_DEN_FN=/^(\\operatorname\{(?:sech|csch)\}|\\(?:ln|sin|cos|tan|sec|csc|cot|sinh|cosh|tanh|coth))(?:\^\{(\d+)\})?(\\left\([^)]+\\right\)|\s+[a-zA-Z0-9]+)$/;
 const RE_NUM_XK=/^(\d*)x(?:\^\{(\d+)\})?(.*)$/;
 
-/* จัดรูปตัวส่วน v^2 สำหรับกฎผลหาร:
-   - คืนค่า raw: ใส่วงเล็บ (v)^2 ในบรรทัดแทนค่าสูตร เช่น (\ln x)^2, (2x^3)^2
-   - คืนค่า simp: คูณเลขชี้กำลังหรือย้ายกำลังเข้าที่ชื่อฟังก์ชันในบรรทัดถัดไปและคำตอบ เช่น \ln^2 x, \ln^4 x, 4x^6 */
-function quotDenomPair(vStr){
-  const v=String(vStr||'').trim();
-  const raw=`${paren(v)}^{2}`;
-  let m;
-  if((m=v.match(RE_DEN_MONO))){
-    const a=m[1]?+m[1]:1,k=m[2]?+m[2]:1,a2=a*a;
-    return{raw,simp:`${a2===1?'':a2}x^{${k*2}}`};
-  }
-  if((m=v.match(RE_DEN_EXP))){
-    const a=m[1]?+m[1]:1;
-    return{raw,simp:`e^{${a*2}x}`};
-  }
-  if((m=v.match(RE_DEN_AX))){
-    return{raw,simp:`${m[1]}^{2x}`};
-  }
-  if((m=v.match(RE_DEN_FN))){
-    const fn=m[1],n=m[2]?+m[2]:1,arg=m[3];
-    return{raw,simp:`${fn}^{${n*2}}${arg}`};
-  }
-  return{raw,simp:raw};
-}
-
-const RE_NORM_SP=/\\,|\s+/g;
-const RE_DEN_MONO=/^(\d*)x(?:\^\{(\d+)\})?$/;
-const RE_DEN_EXP=/^e\^\{(\d*)x\}$/;
-const RE_DEN_AX=/^(\d+)\^\{x\}$/;
-const RE_DEN_FN=/^(\\operatorname\{(?:sech|csch)\}|\\(?:ln|sin|cos|tan|sec|csc|cot|sinh|cosh|tanh|coth))(?:\^\{(\d+)\})?(\\left\([^)]+\\right\)|\s+[a-zA-Z0-9]+)$/;
-const RE_NUM_XK=/^(\d*)x(?:\^\{(\d+)\})?(.*)$/;
-
 /* จัดรูปตัวส่วน v^2 สำหรับกฎผลหาร */
 function quotDenomPair(vStr){
   const v=String(vStr||'').trim();
