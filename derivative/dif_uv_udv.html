@@ -848,9 +848,52 @@ const RE_WS_CHAR=/\s/;
 const RE_DIGITS_ONLY=/^\d+$/;
 const RE_LEAD_DIGIT=/^\d/;
 const RE_LN_HEAD=/^\\ln(?![a-z])/;
-const RE_ALNUM_ONLY=/^[a-zA-Z0-9]+$/;
-const RE_SIMPLE_FN_X=/^\\[a-zA-Z]+ x$/;
 const RE_NORM_SP=/\\,|\s+/g;
+const RE_DEN_MONO=/^(\d*)x(?:\^\{(\d+)\})?$/;
+const RE_DEN_EXP=/^e\^\{(\d*)x\}$/;
+const RE_DEN_AX=/^(\d+)\^\{x\}$/;
+const RE_DEN_FN=/^(\\operatorname\{(?:sech|csch)\}|\\(?:ln|sin|cos|tan|sec|csc|cot|sinh|cosh|tanh|coth))(?:\^\{(\d+)\})?(\\left\([^)]+\\right\)|\s+[a-zA-Z0-9]+)$/;
+const RE_NUM_XK=/^(\d*)x(?:\^\{(\d+)\})?(.*)$/;
+
+/* จัดรูปตัวส่วน v^2 สำหรับกฎผลหาร:
+   - คืนค่า raw: ใส่วงเล็บ (v)^2 ในบรรทัดแทนค่าสูตร เช่น (\ln x)^2, (2x^3)^2
+   - คืนค่า simp: คูณเลขชี้กำลังหรือย้ายกำลังเข้าที่ชื่อฟังก์ชันในบรรทัดถัดไปและคำตอบ เช่น \ln^2 x, \ln^4 x, 4x^6 */
+function quotDenomPair(vStr){
+  const v=String(vStr||'').trim();
+  const raw=`${paren(v)}^{2}`;
+  let m;
+  if((m=v.match(RE_DEN_MONO))){
+    const a=m[1]?+m[1]:1,k=m[2]?+m[2]:1,a2=a*a;
+    return{raw,simp:`${a2===1?'':a2}x^{${k*2}}`};
+  }
+  if((m=v.match(RE_DEN_EXP))){
+    const a=m[1]?+m[1]:1;
+    return{raw,simp:`e^{${a*2}x}`};
+  }
+  if((m=v.match(RE_DEN_AX))){
+    return{raw,simp:`${m[1]}^{2x}`};
+  }
+  if((m=v.match(RE_DEN_FN))){
+    const fn=m[1],n=m[2]?+m[2]:1,arg=m[3];
+    return{raw,simp:`${fn}^{${n*2}}${arg}`};
+  }
+  return{raw,simp:raw};
+}
+
+/* ตัดทอน x ในตัวเศษเมื่อตัวส่วนเป็น x เดี่ยว (เช่น 4x/x -> 4, 3x^2 \ln x / x -> 3x \ln x) */
+function simplifyFracOverX(top,den){
+  if(den!=='x')return `\\dfrac{${top}}{${den}}`;
+  const m=String(top||'').trim().match(RE_NUM_XK);
+  if(!m)return `\\dfrac{${top}}{${den}}`;
+  const cStr=m[1]||'',k=m[2]?+m[2]:1,rest=(m[3]||'').trim();
+  const newX=k===1?'':(k===2?'x':`x^{${k-1}}`);
+  if(!newX&&!rest)return cStr||'1';
+  if(!newX){
+    const rClean=rest.startsWith('\\,')?rest.slice(2).trim():rest;
+    return `${cStr}${rClean}`;
+  }
+  return `${cStr}${newX}${rest}`;
+}
 
 function numVal(id,def,lo,hi){
   const el=$(id);if(!el)return def;
@@ -1488,13 +1531,13 @@ function stdProductTerm(aStr,bStr){
     if(mfB.sgn==='-')sgn=-sgn;
     const num=mfB.num,den=mfB.den;
     const top=(num==='1')?A:stdProductTerm(A,num).tex;
-    return{sgn,tex:`\\dfrac{${top}}{${den}}`};
+    return{sgn,tex:simplifyFracOverX(top,den)};
   }
   if(mfA){
     if(mfA.sgn==='-')sgn=-sgn;
     const num=mfA.num,den=mfA.den;
     const top=(num==='1')?B:stdProductTerm(num,B).tex;
-    return{sgn,tex:`\\dfrac{${top}}{${den}}`};
+    return{sgn,tex:simplifyFracOverX(top,den)};
   }
 
   /* แยกตัวเลขสัมประสิทธิ์หน้าสุด (เช่น 2, 3) ออกมาคูณรวมไว้หน้าสุด และแยก \ln a ออกจาก a^x\ln a เพื่อนำไปไว้หลังวงเล็บผลบวก/ลบ (เช่น 3^x(e^{x^2}+1)\ln 3) */
@@ -1674,10 +1717,7 @@ function buildDiff(catU, catV, form, fSubU, fSubV){
       }
     } else {
       qTex = `y = \\dfrac{${u.u}}{${v.u}}`;
-      let denom = paren(v.u) + '^{2}';
-      if (RE_ALNUM_ONLY.test(v.u) || RE_SIMPLE_FN_X.test(v.u)) {
-        denom = `${v.u}^{2}`;
-      }
+      const denom = quotDenomPair(v.u).simp;
       if (catU === 'poly' && catV === 'poly' && u.P && v.P) {
          const n1P = mulP(v.P, u.dP), n2P = mulP(u.P, v.dP), numP = subP(n1P, n2P);
          const st25 = `\\dfrac{${mulTermStep(v.u, u.du)} - ${mulTermStep(u.u, v.du)}}{${denom}}`;
@@ -2116,20 +2156,16 @@ function sxWork(catU, catV, form, u, v, ansTex, polySteps){
       ch.push(`${mulTermStep(u.u, dvS)} + ${mulTermStep(v.u, duS)}`);
     }
   } else {
-    let denomStr = paren(v.u) + '^{2}';
-    if (RE_ALNUM_ONLY.test(v.u) || RE_SIMPLE_FN_X.test(v.u)) {
-      denomStr = `${v.u}^{2}`;
-    }
-
+    const dp = quotDenomPair(v.u);
     const rawNum = `${wrap(v.u)}\\dfrac{\\text{d}}{\\text{d}x}${paren(u.u)} - ${wrap(u.u)}\\dfrac{\\text{d}}{\\text{d}x}${paren(v.u)}`;
-    ch.push(`\\dfrac{${rawNum}}{${denomStr}}`);
+    ch.push(`\\dfrac{${rawNum}}{${dp.raw}}`);
 
     const lastIdx = maxD > 1 ? maxD - 1 : maxD;
     for (let s = 0; s < lastIdx; s++) {
       const duS = duSteps[Math.min(s, duSteps.length - 1)];
       const dvS = dvSteps[Math.min(s, dvSteps.length - 1)];
       const subNum = `${mulTermStep(v.u, duS)} - ${mulTermStep(u.u, dvS)}`;
-      ch.push(`\\dfrac{${subNum}}{${denomStr}}`);
+      ch.push(`\\dfrac{${subNum}}{${dp.simp}}`);
     }
   }
 
