@@ -1,10 +1,11 @@
 /* =====================================================================
-   Calculus Practice v5.3 — ไฟล์กลางของทุกหน้าแบบฝึกหัด
+   Calculus Practice v5.4 — ไฟล์กลางของทุกหน้าแบบฝึกหัด
    1) แสดงสูตรด้วย KaTeX แทน MathJax (รับคำสั่งแบบ MathJax ได้เหมือนเดิม)
    2) ปุ่มบ้านหน้าหัวเรื่อง (จอแคบ: ปุ่มชิดซ้าย หัวเรื่องอยู่กลาง)
    3) จอกว้าง: ย่อหัวเรื่องอัตโนมัติให้อยู่บรรทัดเดียว
-   4) จัดสูตรไม่ให้ล้นการ์ด: ตัดบรรทัดที่ "=" → เปลี่ยนเป็น 1 คอลัมน์ → ย่อตัวอักษร
-   5) ไอคอนแท็บ
+   4) จัดสูตรไม่ให้ล้นการ์ด: ขั้นจัดรูปตัดบรรทัดที่ "=" → เปลี่ยนเป็น 1 คอลัมน์ → ย่อตัวอักษร
+   5) dif_xn_upv: รวมสูตรในกรอบจัดรูป + ใส่การ์ดขั้นหาอนุพันธ์
+   6) ไอคอนแท็บ
    ต้องโหลด katex.min.js ก่อนไฟล์นี้ และต้องอยู่ก่อน window.MathJax = {...} ของหน้า
    ===================================================================== */
 (function () {
@@ -12,7 +13,7 @@
   var d = document, root = d.documentElement, W = window;
   var HOME = "../index.html";
   var MAX_HIDE = 1500;     /* ซ่อนหน้านานสุด 1.5 วินาที (ปกติไม่ถึง 0.1 วินาที) */
-  var MIN_SCALE = 0.5;     /* หัวเรื่องจอกว้าง: ย่อได้ต่ำสุด 50% ถ้าต้องเล็กกว่านี้จะเปลี่ยนเป็นแบบจอแคบ */
+  var MIN_SCALE = 0.5;     /* หัวเรื่องจอกว้าง: ย่อได้ต่ำสุด 50% */
   var MIN_FIT = 0.35;      /* สูตรในการ์ด: ย่อได้ต่ำสุด 35% */
 
   /* ---------- 0) CSS ---------- */
@@ -29,8 +30,15 @@
     /* ข้อที่สูตรล้น: เปลี่ยนจาก 2 คอลัมน์เป็น 1 คอลัมน์ */
     ".cp-1col{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-flow:row!important}",
     ".cp-1col>*{grid-column:auto!important;grid-row:auto!important;width:auto!important;min-width:0!important;max-width:100%!important}",
+    ".cp-1col>.sx-col{display:contents!important}",
+    ".cp-1col .sx-ref-main,.cp-1col .sx-ref-cont{order:9}",
+    "@supports selector(:has(a)){.cp-1col>.sx-col>:has(.sx-ref-main),.cp-1col>.sx-col>:has(.sx-ref-cont){order:9}}",
 
-    /* ปุ่มบ้าน: จอกว้างอยู่หน้าหัวเรื่อง */
+    /* dif_xn_upv: กรอบจัดรูปที่รวมเป็นสูตรเดียว */
+    ".prep-flow.cp-merged{display:block!important;text-align:center!important;white-space:normal!important}",
+    ".prep-flow.cp-merged>mjx-container{margin:.15em 0!important}",
+
+    /* ปุ่มบ้าน */
     ":where(.cp-hdr){position:relative}",
     ".cp-home{display:inline-flex!important;align-items:center;justify-content:center;vertical-align:middle;flex:0 0 auto;" +
       "width:46px;height:46px;margin:0 12px 0 0;padding:0;border-radius:50%;box-sizing:border-box;" +
@@ -113,9 +121,9 @@
     c.className = "MathJax cp-k";
     c.setAttribute("jax", "SVG");
     if (disp) c.setAttribute("display", "true");
-    c._cpTex = String(tex); c._cpCur = c._cpTex;
+    c._cpTex = String(tex); c._cpCur = c._cpTex; c._cpDisp = !!disp;
     c.innerHTML = texHTML(tex, disp);
-    if (disp) scheduleFit();
+    scheduleFit();
     return c;
   }
 
@@ -191,6 +199,52 @@
     }
     return out;
   }
+
+  /* ---- ปรับโครงสร้างก่อนวาดสูตร (dif_xn_upv) ---- */
+  function qsa(e, sel){
+    var out = [];
+    if (e.nodeType === 1 && e.closest){ var up = e.closest(sel); if (up) out.push(up); }
+    if (e.querySelectorAll) out.push.apply(out, [].slice.call(e.querySelectorAll(sel)));
+    return out;
+  }
+  function stripD(s){
+    s = String(s).trim();
+    var m = /^\\\(([\s\S]*)\\\)$/.exec(s) || /^\\\[([\s\S]*)\\\]$/.exec(s) || /^\$\$([\s\S]*)\$\$/.exec(s);
+    return m ? m[1].trim() : null;
+  }
+  function mergeFlow(f){   /* กรอบจัดรูป: รวมสูตรย่อย y = … , = … , = … เป็นสูตรเดียว */
+    var its = f.querySelectorAll(".prep-item"); if (its.length < 2) return;
+    var parts = [];
+    for (var i = 0; i < its.length; i++){
+      var mc = its[i].querySelector("mjx-container.cp-k");
+      var tx = mc ? mc._cpTex : stripD(its[i].textContent);
+      if (tx == null) return;
+      if (/\S/.test(tx)) parts.push(tx.trim());
+    }
+    if (parts.length < 2) return;
+    var c = mk(parts.join(" "), true);
+    while (f.firstChild) f.removeChild(f.firstChild);
+    f.appendChild(c); f.classList.add("cp-merged");
+  }
+  function wrapDeriv(s){   /* ใส่การ์ดให้ขั้นหาอนุพันธ์ ให้หน้าตาเหมือนกรอบจัดรูป */
+    var m = s.querySelector(".sol-math");
+    if (!m || m.closest(".cp-dstep,.sol-prep")) return;
+    var w = d.createElement("div"); w.className = "sol-prep cp-dstep";
+    var tt = d.createElement("div"); tt.className = "sol-ptitle";
+    tt.textContent = /ปริพันธ์/.test(d.title) ? "✏️ หาปริพันธ์" : "✏️ หาอนุพันธ์";
+    m.parentNode.insertBefore(w, m);
+    w.appendChild(tt);
+    for (var x = m; x && x.nodeType === 1 && x.classList.contains("sol-math"); ){
+      var nx = x.nextElementSibling; w.appendChild(x); x = nx;
+    }
+  }
+  function fixups(e){
+    try {
+      qsa(e, ".prep-flow").forEach(mergeFlow);
+      qsa(e, ".sol").forEach(wrapDeriv);
+    } catch (err){ console.error(err); }
+  }
+
   function typeset(els){
     if (!W.katex) return;
     var L = toList(els), texts = [];
@@ -198,6 +252,7 @@
       var e = L[i];
       if (e && e.nodeType === 9) e = e.body;
       if (!e) continue;
+      if (e.nodeType === 1 || e.nodeType === 11) fixups(e);
       if (e.nodeType === 3){ if (hasOpen(e.nodeValue) && !blocked(e)) texts.push(e); }
       else if (e.nodeType === 11) collect(e, texts);
       else if (e.nodeType === 1 && !blocked(e)) collect(e, texts);
@@ -232,7 +287,7 @@
   function tex2node(t, o){ return mk(t, !(o && o.display === false)); }
   var MJ = {
     version: "3.2.2",
-    _cpKaTeX: "5.3",
+    _cpKaTeX: "5.4",
     startup: startup,
     typeset: function(els){ typeset(els); },
     typesetPromise: function(els){ try { typeset(els); return Promise.resolve(); } catch (e){ return Promise.reject(e); } },
@@ -277,7 +332,7 @@
   });
 
   /* ---------- 3) จัดสูตรไม่ให้ล้นการ์ด ---------- */
-  var fitQueued = false, fitForce = false, marked = [], boxCache = null;
+  var fitQueued = false, fitForce = false, forceNow = false, marked = [], boxCache = null;
   var seen = (typeof WeakSet === "function") ? new WeakSet() : null, ro = null, roHits = 0, roT = 0;
   function raf(f){ return W.requestAnimationFrame ? W.requestAnimationFrame(f) : setTimeout(f, 16); }
   function scheduleFit(force){
@@ -300,25 +355,39 @@
   }
   function pf(v){ return parseFloat(v) || 0; }
   var FIT_CONTENT = /^(inline|inline-block|inline-flex|inline-grid|inline-table|table|table-cell|contents)$/;
-  function box(p){   /* ขอบด้านในของกล่องที่ครอบสูตร (ข้ามกล่องที่กว้างตามเนื้อหา) */
-    if (boxCache.has(p)) return boxCache.get(p);
+  /* ขอบด้านในของกล่อง (ข้ามกล่องที่กว้างตามเนื้อหา) */
+  function box(p, fresh){
+    if (!fresh && boxCache && boxCache.has(p)) return boxCache.get(p);
     var v = null, cs = getComputedStyle(p);
-    if (!FIT_CONTENT.test(cs.display) && cs.cssFloat === "none" && cs.position !== "absolute" && cs.position !== "fixed"){
+    var ok = !FIT_CONTENT.test(cs.display) && cs.cssFloat === "none" && cs.position !== "absolute" && cs.position !== "fixed";
+    var pp = p.parentElement;
+    if (ok && pp){
+      var pcs = getComputedStyle(pp);
+      if (/flex/.test(pcs.display)){
+        if (/row/.test(pcs.flexDirection)) ok = false;
+        else {
+          var as = cs.alignSelf === "auto" ? pcs.alignItems : cs.alignSelf;
+          if (!/^(normal|stretch)$/.test(as)) ok = false;
+        }
+      }
+    }
+    if (ok){
       var r = p.getBoundingClientRect();
       if (r.width > 0) v = [r.left + pf(cs.borderLeftWidth) + pf(cs.paddingLeft), r.right - pf(cs.borderRightWidth) - pf(cs.paddingRight)];
     }
-    boxCache.set(p, v); return v;
+    if (!fresh && boxCache) boxCache.set(p, v);
+    return v;
   }
-  function availW(c){
+  function availW(c, fresh){
     var L = -1e9, R = 1e9;
     for (var p = c.parentNode; p && p.nodeType === 1 && p !== root; p = p.parentNode){
-      var b = box(p); if (!b) continue;
+      var b = box(p, fresh); if (!b) continue;
       if (b[0] > L) L = b[0];
       if (b[1] < R) R = b[1];
     }
-    return R - L - 2;
+    return R - L;
   }
-  function natW(c){   /* ความกว้างจริงของสูตร */
+  function natW(c){
     var k = c.querySelector(".katex-html"); if (!k) return 0;
     var L = 1e9, R = -1e9;
     for (var x = k.firstElementChild; x; x = x.nextElementSibling){
@@ -327,9 +396,20 @@
     }
     return R > L ? R - L : 0;
   }
-  function setTeX(c, tex){ if (c._cpCur === tex) return; c._cpCur = tex; c.innerHTML = texHTML(tex, true); }
+  function setTeX(c, tex){ if (c._cpCur === tex) return; c._cpCur = tex; c.innerHTML = texHTML(tex, c._cpDisp); }
 
-  /* แยกสูตรที่ระดับบนสุด: แถว (\\) และช่วงระหว่าง "=" */
+  /* สูตรนี้อยู่ในขั้น "จัดรูป" หรือไม่ (ดูจากหัวการ์ดที่อยู่ก่อนสูตร) */
+  function inPrep(c){
+    if (c.closest(".prep-flow")) return true;
+    for (var p = c.parentElement, k = 0; p && k < 6; p = p.parentElement, k++){
+      if (p === d.body || p.classList.contains("sol") || p.classList.contains("problem")) break;
+      for (var x = p.firstElementChild; x; x = x.nextElementSibling){
+        if (x.contains(c)) break;
+        if (/จัดรูป/.test(x.textContent) && !x.querySelector("mjx-container")) return true;
+      }
+    }
+    return false;
+  }
   function scanTop(s){
     var rows = [], row = [], cur = "", depth = 0, env = 0, lr = 0, i = 0, n = s.length;
     while (i < n){
@@ -355,12 +435,15 @@
     row.push(cur); rows.push(row);
     return rows;
   }
-  /* สูตรจัดรูปแบบ  ก = ข = ค = ...  (บรรทัดเดียว หรือ gathered ที่ทุกบรรทัดถัดไปขึ้นต้นด้วย "=") */
-  function chainOf(tex){
+  /* สูตรแบบ  ก = ข = ค = ...  (ขั้นจัดรูปรับแบบ aligned ที่เขียนไว้หลายบรรทัดด้วย) */
+  function chainOf(tex, prep){
     var t = String(tex).replace(/\\require\s*\{[^}]*\}/g, "").trim(), body = t, m;
-    if (/^\\begin\{(aligned|align\*?|alignedat|split|eqnarray\*?|cases|[pbvBV]?matrix)\}/.test(t)) return null;
-    if ((m = /^\\begin\{(gathered|gather\*?|multline\*?)\}([\s\S]*)\\end\{\1\}$/.exec(t))) body = m[2];
+    if ((m = /^\\begin\{(aligned|align\*?|split|gathered|gather\*?|multline\*?)\}(?:\[[a-z]\])?([\s\S]*)\\end\{\1\}$/.exec(t))){
+      if (!prep && /^(aligned|align\*?|split)$/.test(m[1])) return null;
+      body = m[2];
+    }
     else if ((m = /^\\begin\{array\}\{[^}]*\}([\s\S]*)\\end\{array\}$/.exec(t))) body = m[1];
+    else if (/^\\begin\{/.test(t)) return null;
     else if ((m = /^\\displaylines\s*\{([\s\S]*)\}$/.exec(t))) body = m[1];
     var rows = scanTop(body), lhs = null, parts = [];
     for (var i = 0; i < rows.length; i++){
@@ -379,11 +462,13 @@
     for (var i = 1; i < rows.length; i++) s += "\\\\&=" + rows[i].join("=");
     return s + "\\end{aligned}";
   }
-  /* ตัดบรรทัดที่ "=" ให้พอดีความกว้าง แล้วคืนความกว้างที่ต้องใช้ (ขนาดตัวอักษรปกติ) */
+  /* บรรทัดเดียวถ้าพอ ไม่พอค่อยตัดที่ "=" (บรรทัดถัดไป "=" ตรงกับตัวแรก) */
   function fitBreak(c, av){
-    c.style.removeProperty("--cp-fit");
     var ch = c._cpChain;
-    if (ch === undefined) ch = c._cpChain = chainOf(c._cpTex);
+    if (ch === undefined){
+      var prep = inPrep(c);
+      ch = c._cpChain = (c._cpDisp || prep) ? chainOf(c._cpTex, prep) : null;
+    }
     if (!ch){ setTeX(c, c._cpTex); return natW(c); }
     var rows = [ch.parts.slice()];
     setTeX(c, buildTeX(ch.lhs, rows));
@@ -398,7 +483,6 @@
     setTeX(c, buildTeX(ch.lhs, rows));
     return natW(c);
   }
-  /* หาคอลัมน์ซ้าย-ขวาภายในข้อ (ไม่ใช่ตารางรวมข้อของทั้งหน้า) */
   function isSide(P, ch){
     var pw = P.getBoundingClientRect().width, rc = ch.getBoundingClientRect();
     if (!pw || rc.width < pw * 0.25) return false;
@@ -418,29 +502,41 @@
     }
     return null;
   }
-  var forceNow = false;
+  function set1(P){
+    var cs = getComputedStyle(P), g = cs.columnGap;
+    P.classList.add("cp-1col");
+    if (pf(g) > 0 && !(pf(cs.rowGap) > 0)) P.style.setProperty("row-gap", g, "important");
+    marked.push(P);
+  }
+  /* วัดตอนสูตรขนาดเต็มเสมอ กันวงจร "ย่อแล้วกล่องแคบลง แล้วย่อซ้ำ" */
   function measure(c){
-    var av = availW(c), key = Math.round(av) + "|" + getComputedStyle(c).fontSize;
-    if (forceNow || c._cpKey !== key){ c._cpNeed = fitBreak(c, av); c._cpKey = key; }
-    c._cpAv = av;
-    return c._cpNeed > av + 0.5;
+    var fs = getComputedStyle(c).fontSize, av = availW(c), key = Math.round(av) + "|" + fs;
+    if (forceNow || c._cpKey !== key){
+      c.style.removeProperty("--cp-fit");
+      setTeX(c, c._cpTex);
+      av = availW(c, true);
+      c._cpNeed = fitBreak(c, av);
+      c._cpAv = av;
+      c._cpKey = (c._cpChain ? Math.round(availW(c, true)) : Math.round(av)) + "|" + fs;
+    }
+    return c._cpNeed > c._cpAv + 1;
   }
   function fitAll(){
     if (!W.katex || !d.body) return;
     forceNow = fitForce; fitForce = false;
-    boxCache = new Map();
     for (var i = 0; i < marked.length; i++){ marked[i].classList.remove("cp-1col"); marked[i].style.removeProperty("row-gap"); }
     marked = [];
+    boxCache = new Map();
 
-    var all = d.querySelectorAll('mjx-container.cp-k[display="true"]'), items = [], over = [];
+    var all = d.querySelectorAll("mjx-container.cp-k"), items = [], over = [];
     for (i = 0; i < all.length; i++){
       var c = all[i];
       if (c._cpTex == null || c.closest("header")) continue;
-      if (ro && seen && !seen.has(c)){ seen.add(c); ro.observe(c); }
+      if (ro && seen && !seen.has(c)){ seen.add(c); ro.observe(c); if (c.parentElement) ro.observe(c.parentElement); }
       if (!c.getClientRects().length) continue;
       items.push(c);
     }
-    /* ขั้นที่ 1: ตัดบรรทัดที่ "=" */
+    /* ขั้นที่ 1: บรรทัดเดียว หรือตัดที่ "=" */
     items.forEach(function(c){ if (measure(c)) over.push(c); });
 
     /* ขั้นที่ 2: ข้อที่ยังล้น เปลี่ยนเป็น 1 คอลัมน์ */
@@ -449,26 +545,23 @@
       over.forEach(function(c){
         var P = findSplit(c);
         if (!P || P.classList.contains("cp-1col")) return;
-        var cs = getComputedStyle(P), g = cs.columnGap;
-        P.classList.add("cp-1col");
-        if (pf(g) > 0 && !(pf(cs.rowGap) > 0)) P.style.setProperty("row-gap", g, "important");
-        marked.push(P); changed.push(P);
+        set1(P); changed.push(P);
       });
       if (!changed.length) break;
       boxCache = new Map(); over = [];
       items.forEach(function(c){
         var inside = changed.some(function(P){ return P.contains(c); });
-        if (inside ? measure(c) : c._cpNeed > c._cpAv + 0.5) over.push(c);
+        if (inside ? measure(c) : c._cpNeed > c._cpAv + 1) over.push(c);
       });
     }
 
     /* ขั้นที่ 3: ยังล้นอยู่ ย่อตัวอักษร */
     items.forEach(function(c){
       var av = c._cpAv, need = c._cpNeed;
-      if (need > av + 0.5 && need > 0){
+      if (need > av + 1 && need > 0){
         var r = Math.max(MIN_FIT, Math.floor(av / need * 100) / 100);
         c.style.setProperty("--cp-fit", r);
-        for (var k = 0; k < 4 && r > MIN_FIT && natW(c) > av + 0.5; k++){
+        for (var k = 0; k < 4 && r > MIN_FIT && natW(c) > av + 1; k++){
           r = Math.max(MIN_FIT, Math.floor(r * 96) / 100);
           c.style.setProperty("--cp-fit", r);
         }
@@ -516,8 +609,8 @@
     try { fitAll(); } catch (e){ console.error(e); }
     watch();
     raf(reveal);
-    if (!W.katex) console.warn("Calculus Practice v5.3: โหลด KaTeX ไม่สำเร็จ");
-    else console.info("Calculus Practice v5.3: ใช้ KaTeX แล้ว");
+    if (!W.katex) console.warn("Calculus Practice v5.4: โหลด KaTeX ไม่สำเร็จ");
+    else console.info("Calculus Practice v5.4: ใช้ KaTeX แล้ว");
   }
   W.addEventListener("DOMContentLoaded", boot);
 
