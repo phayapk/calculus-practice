@@ -94,7 +94,7 @@ mjx-container svg,mjx-container svg *{stroke:none!important;stroke-width:0!impor
 #btnSide{background:linear-gradient(135deg,#f43f5e 0%,#e11d48 100%);border-color:#fecdd3;
   box-shadow:0 4px 14px rgba(244,63,94,.42)}
 
-@media(max-width:1080px){
+@media(max-width:1000px){
   .hrow{flex-direction:column;align-items:stretch;gap:3px;padding:2px max(8px,env(safe-area-inset-right,0px)) 4px max(8px,env(safe-area-inset-left,0px))}
   .htitle{justify-content:center;text-align:center;padding:0;border-bottom:0}
   .htitle h1{justify-content:center;text-align:center;font-size:14px;gap:5px;line-height:1.05}
@@ -135,7 +135,7 @@ body.hide-side .side{display:none}
   body{min-height:100dvh}
   @media(min-width:1081px){.side{height:calc(100dvh - var(--topbar-h,58px) - 26px - env(safe-area-inset-bottom,0px))}}
 }
-@media(max-width:1080px){
+@media(max-width:1000px){
   .layout{grid-template-columns:minmax(0,1fr)}
   body:not(.hide-side) .main{display:none!important}
 }
@@ -143,13 +143,13 @@ body.hide-side .side{display:none}
 .side{display:flex;flex-direction:column;min-height:0}
 .side-card{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;background:var(--card);
   border:2px solid color-mix(in srgb,var(--brand) 30%,var(--line));border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
-@media(max-width:1080px){.side-card{overflow:visible}}
+@media(max-width:1000px){.side-card{overflow:visible}}
 .side-top{flex:none;position:sticky;top:0;z-index:20;padding:11px 12px 11px 16px;
   border-bottom:2px solid color-mix(in srgb,var(--brand) 35%,var(--line));
   background:linear-gradient(110deg,color-mix(in srgb,var(--brand) 22%,var(--card)),
   color-mix(in srgb,var(--brand3) 16%,var(--card)));font-size:14.5px;font-weight:700;
   display:flex;align-items:center;justify-content:space-between;gap:10px}
-@media(max-width:1080px){.side-top{top:var(--topbar-h,88px);border-radius:16px 16px 0 0}}
+@media(max-width:1000px){.side-top{top:var(--topbar-h,88px);border-radius:16px 16px 0 0}}
 .side-x{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;
   width:30px;height:30px;font-size:13px;font-weight:700;cursor:pointer;flex:none;transition:.15s;line-height:1}
 .side-x:hover{background:#e11d48;color:#fff;border-color:#e11d48}
@@ -456,7 +456,7 @@ body.hide-side .side{display:none}
   .btn,.fopt,.seg,.tbox,.field input:not([type="range"]),.field select{min-height:44px}
   @media(min-width:1081px){.hb{min-height:44px}}
   .hb,.side-x,.pbtn,.mbtn,.chip button{position:relative}
-  @media(max-width:1080px){.hb::after{content:'';position:absolute;left:0;right:0;top:-10px;bottom:-10px}}
+  @media(max-width:1000px){.hb::after{content:'';position:absolute;left:0;right:0;top:-10px;bottom:-10px}}
   .side-x::after{content:'';position:absolute;top:-7px;right:-7px;bottom:-7px;left:-7px}
   .pbtn::after{content:'';position:absolute;left:0;right:0;top:-8px;bottom:-8px}
   .mbtn::after{content:'';position:absolute;left:0;right:0;top:-10px;bottom:-10px}

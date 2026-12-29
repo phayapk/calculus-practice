@@ -1,7 +1,8 @@
 /* =====================================================================
-   Calculus Practice v5 — ไฟล์กลางของทุกหน้าแบบฝึกหัด
+   Calculus Practice v5.1 — ไฟล์กลางของทุกหน้าแบบฝึกหัด
    1) แสดงสูตรด้วย KaTeX แทน MathJax (รับคำสั่งแบบ MathJax ได้เหมือนเดิม)
    2) ปุ่มบ้านหน้าหัวเรื่อง (จอแคบ: ปุ่มชิดซ้าย หัวเรื่องอยู่กลาง)
+   3) ไอคอนแท็บ + กันหัวเรื่องล้นทับปุ่ม
    ต้องโหลด katex.min.js ก่อนไฟล์นี้ และต้องอยู่ก่อน window.MathJax = {...} ของหน้า
    ===================================================================== */
 (function () {
@@ -41,22 +42,30 @@
       "html.cp-stack .cp-home svg{width:18px!important;height:18px!important}" +
       "html.cp-stack .cp-title{padding-left:40px!important;padding-right:40px!important}}",
 
-    /* int_arc (#hdr / #htitle): ขยายแถบหัวเรื่องไม่ให้ปุ่มถูกตัด */
+    /* ไฟล์ที่ใช้ .hrow + .hbtns (dif_uv_udv, dif_un, int_un): ไม่ให้ปุ่มถูกดันลงแถวล่างบนจอกว้าง */
+    ".cp-row{flex-wrap:nowrap!important}",
+    ".cp-row>.htitle{flex:1 1 auto!important;min-width:0!important}",
+    ".cp-row>.htitle h1{white-space:normal!important}",
+    ".cp-row>.hbtns{flex:0 0 auto}",
+
+    /* int_arc (#hdr / #htitle): ขยายแถบหัวเรื่อง + ซ่อนสูตรในหัวเรื่องเมื่อที่ไม่พอ */
     "#hdr #htitle{max-height:none!important;margin-top:0!important;margin-bottom:0!important}",
     "html:not(.cp-stack) #hdr #htitle{min-height:52px}",
     "html:not(.cp-stack) #hdr{padding-top:max(6px,env(safe-area-inset-top))!important;padding-bottom:6px!important}",
+    ".cp-hide{display:none!important}",
 
     "@media print{.cp-home{display:none!important}html.cp-stack .cp-title{padding-left:0!important;padding-right:0!important}html.cp-wait body{visibility:visible!important}}"
   ].join("\n");
   var st = d.createElement("style"); st.id = "cp-style"; st.textContent = CSS;
   (d.head || root).appendChild(st);
-    /* ไอคอนแท็บ (แก้ favicon.ico 404) */
+  root.classList.add("cp-wait");
+
+  /* ไอคอนแท็บ (แก้ favicon.ico 404) */
   if (!d.querySelector('link[rel~="icon"]')){
     var ic = d.createElement("link"); ic.rel = "icon";
     ic.href = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23a855f7'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='46' font-size='40' text-anchor='middle' fill='white' font-family='Georgia,serif' font-style='italic'%3E%E2%88%82%3C/text%3E%3C/svg%3E";
     (d.head || root).appendChild(ic);
   }
-  root.classList.add("cp-wait");
 
   /* ---------- 1) ตัวแปลงสูตร: รับคำสั่งแบบ MathJax แล้วใช้ KaTeX วาด ---------- */
   function noop(){}
@@ -212,7 +221,7 @@
   function tex2node(t, o){ return mk(t, !(o && o.display === false)); }
   var MJ = {
     version: "3.2.2",
-    _cpKaTeX: "5",
+    _cpKaTeX: "5.1",
     startup: startup,
     typeset: function(els){ typeset(els); },
     typesetPromise: function(els){ try { typeset(els); return Promise.resolve(); } catch (e){ return Promise.reject(e); } },
@@ -292,8 +301,8 @@
     try { typeset(); } catch (e){ console.error(e); }
     watch();
     if (W.requestAnimationFrame) W.requestAnimationFrame(reveal); else setTimeout(reveal, 16);
-    if (!W.katex) console.warn("Calculus Practice v5: โหลด KaTeX ไม่สำเร็จ");
-    else console.info("Calculus Practice v5: ใช้ KaTeX แล้ว");
+    if (!W.katex) console.warn("Calculus Practice v5.1: โหลด KaTeX ไม่สำเร็จ");
+    else console.info("Calculus Practice v5.1: ใช้ KaTeX แล้ว");
   }
   W.addEventListener("DOMContentLoaded", boot);
 
@@ -327,16 +336,34 @@
     }
     return null;
   }
+
+  /* int_arc: ถ้าหัวเรื่องล้น ให้ซ่อนสูตรในหัวเรื่อง เหลือแค่ข้อความ */
+  function isArc(){ return t && t.id === "htitle"; }
+  function setTight(on){
+    for (var c = t.firstChild; c; c = c.nextSibling){
+      if (c === a) continue;
+      if (c.nodeType === 3){
+        if (!/\S/.test(c.nodeValue)) continue;
+        var s = d.createElement("span"); s.className = "cp-x";
+        t.insertBefore(s, c); s.appendChild(c); c = s;
+      }
+      if (c.nodeType === 1 && !c.classList.contains("tt")) c.classList.toggle("cp-hide", on);
+    }
+  }
+  function overflowing(){ return t.scrollWidth > t.clientWidth + 2; }
+
   function layout(){   /* ปุ่มเครื่องมืออยู่ใต้หัวเรื่อง = จอแคบ */
     queued = false;
     if (!t || !a || !a.parentNode) return;
     root.classList.remove("cp-stack");
     a.style.top = "";
+    if (isArc()){ setTight(false); if (overflowing()) setTight(true); }
     var b = firstTool(), stack;
     if (b) stack = b.getBoundingClientRect().top >= t.getBoundingClientRect().bottom - 4;
     else stack = W.innerWidth <= 820;
     if (!stack) return;
     root.classList.add("cp-stack");
+    if (isArc() && overflowing()) setTight(true);
     var op = a.offsetParent || hdr, r0 = op.getBoundingClientRect(), r1 = t.getBoundingClientRect();
     a.style.top = (r1.top - r0.top - op.clientTop + (r1.height - a.offsetHeight) / 2) + "px";
   }
@@ -358,6 +385,8 @@
     cleanOld();
     hdr = d.querySelector("header"); if (!hdr) return;
     hdr.classList.add("cp-hdr");
+    var hb = hdr.querySelector(".hrow>.hbtns");   /* dif_uv_udv, dif_un, int_un */
+    if (hb) hb.parentNode.classList.add("cp-row");
     a = build();
     ensure();
     if (W.MutationObserver) new MutationObserver(ensure).observe(hdr, { childList: true, subtree: true });

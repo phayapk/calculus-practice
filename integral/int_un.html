@@ -79,7 +79,7 @@ mjx-container svg,mjx-container svg *{stroke:none!important;stroke-width:0!impor
   box-shadow:0 3px 12px rgba(0,0,0,.18)}
 .hb.solid:hover{background:#fff}
 
-@media(max-width:1080px){
+@media(max-width:1000px){
   .hrow{flex-direction:column;align-items:stretch;gap:5px;padding:5px max(10px,env(safe-area-inset-right,0px)) 4px max(10px,env(safe-area-inset-left,0px))}
   .htitle{justify-content:center;text-align:center;padding:0;border-bottom:0}
   .htitle h1{justify-content:center;text-align:center;font-size:15.5px;gap:6px;line-height:1.38}
@@ -119,7 +119,7 @@ body.hide-side .side{display:none}
   body{min-height:100dvh}
   @media(min-width:1081px){.side{height:calc(100dvh - var(--topbar-h,58px) - 26px - env(safe-area-inset-bottom,0px))}}
 }
-@media(max-width:1080px){
+@media(max-width:1000px){
   .layout{grid-template-columns:minmax(0,1fr)}
   body:not(.hide-side) .main{display:none!important}
 }
@@ -127,13 +127,13 @@ body.hide-side .side{display:none}
 .side{display:flex;flex-direction:column;min-height:0}
 .side-card{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;background:var(--card);
   border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
-@media(max-width:1080px){.side-card{overflow:visible}}
+@media(max-width:1000px){.side-card{overflow:visible}}
 .side-top{flex:none;position:sticky;top:0;z-index:20;padding:10px 11px 10px 15px;
   border-bottom:1.5px solid color-mix(in srgb,var(--brand) 28%,var(--line));
   background:linear-gradient(100deg,color-mix(in srgb,var(--brand) 16%,var(--card)),
   color-mix(in srgb,var(--brand2) 10%,var(--card)));font-size:14px;font-weight:700;
   display:flex;align-items:center;justify-content:space-between;gap:10px}
-@media(max-width:1080px){.side-top{top:var(--topbar-h,88px);border-radius:16px 16px 0 0}}
+@media(max-width:1000px){.side-top{top:var(--topbar-h,88px);border-radius:16px 16px 0 0}}
 .side-x{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;
   width:30px;height:30px;font-size:13px;font-weight:700;cursor:pointer;flex:none;transition:.15s;line-height:1}
 .side-x:hover{background:#e11d48;color:#fff;border-color:#e11d48}

@@ -93,7 +93,7 @@ mjx-container svg,mjx-container svg *{stroke:none!important;stroke-width:0!impor
 #btnSide{background:linear-gradient(135deg,#f43f5e 0%,#e11d48 100%);border-color:#fecdd3;
   box-shadow:0 4px 14px rgba(244,63,94,.42)}
 
-@media(max-width:1080px){
+@media(max-width:1000px){
   .hrow{flex-direction:column;align-items:stretch;gap:3px;padding:2px max(8px,env(safe-area-inset-right,0px)) 4px max(8px,env(safe-area-inset-left,0px))}
   .htitle{justify-content:center;text-align:center;padding:0;border-bottom:0}
   .htitle h1{justify-content:center;text-align:center;font-size:14px;gap:5px;line-height:1.05}
@@ -137,7 +137,7 @@ body.hide-side .side{display:none}
   html,body{height:100dvh}
   .layout{height:calc(100dvh - var(--topbar-h,58px))}
 }
-@media(max-width:1080px){
+@media(max-width:1000px){
   .layout{grid-template-columns:minmax(0,1fr);padding:10px max(10px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
   body.hide-side .layout{padding:10px max(10px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
   body:not(.hide-side) .main{display:none!important}
@@ -441,7 +441,7 @@ body.hide-side .side{display:none}
   .btn,.fopt,.seg,.tbox,.field input:not([type="range"]),.field select{min-height:44px}
   @media(min-width:1081px){.hb{min-height:44px}}
   .hb,.side-x,.pbtn,.mbtn,.chip button{position:relative}
-  @media(max-width:1080px){.hb::after{content:'';position:absolute;left:0;right:0;top:-10px;bottom:-10px}}
+  @media(max-width:1000px){.hb::after{content:'';position:absolute;left:0;right:0;top:-10px;bottom:-10px}}
   .side-x::after{content:'';position:absolute;top:-7px;right:-7px;bottom:-7px;left:-7px}
   .pbtn::after{content:'';position:absolute;left:0;right:0;top:-8px;bottom:-8px}
   .mbtn::after{content:'';position:absolute;left:0;right:0;top:-10px;bottom:-10px}
