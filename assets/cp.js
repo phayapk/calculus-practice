@@ -1,11 +1,12 @@
 /* =====================================================================
-   Calculus Practice v5.4 — ไฟล์กลางของทุกหน้าแบบฝึกหัด
+   Calculus Practice v5.5 — ไฟล์กลางของทุกหน้าแบบฝึกหัด
    1) แสดงสูตรด้วย KaTeX แทน MathJax (รับคำสั่งแบบ MathJax ได้เหมือนเดิม)
    2) ปุ่มบ้านหน้าหัวเรื่อง (จอแคบ: ปุ่มชิดซ้าย หัวเรื่องอยู่กลาง)
    3) จอกว้าง: ย่อหัวเรื่องอัตโนมัติให้อยู่บรรทัดเดียว
    4) จัดสูตรไม่ให้ล้นการ์ด: ขั้นจัดรูปตัดบรรทัดที่ "=" → เปลี่ยนเป็น 1 คอลัมน์ → ย่อตัวอักษร
-   5) dif_xn_upv: รวมสูตรในกรอบจัดรูป + ใส่การ์ดขั้นหาอนุพันธ์
-   6) ไอคอนแท็บ
+   5) dif_xn_upv: เอากรอบแสดงวิธีทำออก / จัดรูปอยู่เหนือหาอนุพันธ์ / โหมด 1 คอลัมน์แบ่งซ้าย-ขวา
+   6) ตอนพิมพ์: วัดสูตรเทียบความกว้างกระดาษ A4 ก่อนตัดสินใจ
+   7) ไอคอนแท็บ
    ต้องโหลด katex.min.js ก่อนไฟล์นี้ และต้องอยู่ก่อน window.MathJax = {...} ของหน้า
    ===================================================================== */
 (function () {
@@ -15,6 +16,7 @@
   var MAX_HIDE = 1500;     /* ซ่อนหน้านานสุด 1.5 วินาที (ปกติไม่ถึง 0.1 วินาที) */
   var MIN_SCALE = 0.5;     /* หัวเรื่องจอกว้าง: ย่อได้ต่ำสุด 50% */
   var MIN_FIT = 0.35;      /* สูตรในการ์ด: ย่อได้ต่ำสุด 35% */
+  var PRINT_W = "186mm";   /* ความกว้างพื้นที่พิมพ์ของกระดาษ A4 */
 
   /* ---------- 0) CSS ---------- */
   var CSS = [
@@ -34,9 +36,19 @@
     ".cp-1col .sx-ref-main,.cp-1col .sx-ref-cont{order:9}",
     "@supports selector(:has(a)){.cp-1col>.sx-col>:has(.sx-ref-main),.cp-1col>.sx-col>:has(.sx-ref-cont){order:9}}",
 
-    /* dif_xn_upv: กรอบจัดรูปที่รวมเป็นสูตรเดียว */
+    /* dif_xn_upv: เอากรอบ "แสดงวิธีทำ" ออก + จัดวางซ้าย-ขวา */
+    ".sol.cp-flat{border:0!important;background:none!important;padding:0!important;box-shadow:none!important}",
+    ".sol.cp-flat>.sol-title{display:none!important}",
+    ".cp-sgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:start}",
+    ".problems:not(.cols-2) .cp-sgrid:not(.cp-sone){grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}",
+    ".cp-sl,.cp-sr{min-width:0;display:flex;flex-direction:column;gap:10px}",
+    ".cp-sl>*,.cp-sr>*{margin-top:0!important;margin-bottom:0!important}",
     ".prep-flow.cp-merged{display:block!important;text-align:center!important;white-space:normal!important}",
     ".prep-flow.cp-merged>mjx-container{margin:.15em 0!important}",
+
+    /* ตอนพิมพ์: ให้หน้าจอกว้างเท่ากระดาษชั่วคราว เพื่อวัดสูตรให้ตรงกับที่พิมพ์จริง */
+    "@media screen{html.cp-printing .paper{width:" + PRINT_W + "!important;max-width:" + PRINT_W + "!important;min-width:0!important;flex:0 0 auto!important}" +
+      "html.cp-printing body.print-has-sol .problems.c2>.problem{width:100%!important;flex:none!important}}",
 
     /* ปุ่มบ้าน */
     ":where(.cp-hdr){position:relative}",
@@ -212,7 +224,7 @@
     var m = /^\\\(([\s\S]*)\\\)$/.exec(s) || /^\\\[([\s\S]*)\\\]$/.exec(s) || /^\$\$([\s\S]*)\$\$/.exec(s);
     return m ? m[1].trim() : null;
   }
-  function mergeFlow(f){   /* กรอบจัดรูป: รวมสูตรย่อย y = … , = … , = … เป็นสูตรเดียว */
+  function mergeFlow(f){   /* กรอบจัดรูป: รวมสูตรย่อย y = … , = … เป็นสูตรเดียว */
     var its = f.querySelectorAll(".prep-item"); if (its.length < 2) return;
     var parts = [];
     for (var i = 0; i < its.length; i++){
@@ -226,17 +238,35 @@
     while (f.firstChild) f.removeChild(f.firstChild);
     f.appendChild(c); f.classList.add("cp-merged");
   }
-  function wrapDeriv(s){   /* ใส่การ์ดให้ขั้นหาอนุพันธ์ ให้หน้าตาเหมือนกรอบจัดรูป */
-    var m = s.querySelector(".sol-math");
-    if (!m || m.closest(".cp-dstep,.sol-prep")) return;
-    var w = d.createElement("div"); w.className = "sol-prep cp-dstep";
-    var tt = d.createElement("div"); tt.className = "sol-ptitle";
-    tt.textContent = /ปริพันธ์/.test(d.title) ? "✏️ หาปริพันธ์" : "✏️ หาอนุพันธ์";
-    m.parentNode.insertBefore(w, m);
-    w.appendChild(tt);
-    for (var x = m; x && x.nodeType === 1 && x.classList.contains("sol-math"); ){
-      var nx = x.nextElementSibling; w.appendChild(x); x = nx;
+  function mkDiv(cls){ var e = d.createElement("div"); e.className = cls; return e; }
+  /* วิธีทำ: ซ้าย = จัดรูป → หาอนุพันธ์ → คำตอบ / ขวา = สูตรอ้างอิง */
+  function wrapDeriv(s){
+    var kids = [].slice.call(s.children), m = null, i;
+    for (i = 0; i < kids.length; i++){
+      if (kids[i].classList.contains("cp-sgrid")) return;
+      if (!m && kids[i].classList.contains("sol-math")) m = kids[i];
     }
+    if (!m) return;
+    s.classList.add("cp-flat");
+    var grid = mkDiv("cp-sgrid"), L = mkDiv("cp-sl"), R = mkDiv("cp-sr");
+    var w = mkDiv("sol-prep cp-dstep"), tt = mkDiv("sol-ptitle");
+    tt.textContent = /ปริพันธ์/.test(d.title) ? "✏️ หาปริพันธ์" : "✏️ หาอนุพันธ์";
+    w.appendChild(tt);
+    var after = [];
+    for (i = 0; i < kids.length; i++){
+      var k = kids[i];
+      if (k.classList.contains("sol-title")) continue;
+      if (k.classList.contains("sol-math")) w.appendChild(k);
+      else if (k.classList.contains("sol-fbox")) R.appendChild(k);
+      else after.push(k);
+    }
+    var preps = w.querySelectorAll(".sol-prep");   /* ย้ายการ์ดจัดรูปออกมาไว้ด้านบน */
+    for (i = 0; i < preps.length; i++) L.appendChild(preps[i]);
+    L.appendChild(w);
+    for (i = 0; i < after.length; i++) L.appendChild(after[i]);
+    grid.appendChild(L);
+    if (R.firstChild) grid.appendChild(R); else grid.classList.add("cp-sone");
+    s.appendChild(grid);
   }
   function fixups(e){
     try {
@@ -259,6 +289,8 @@
     }
     for (var j = 0; j < texts.length; j++) if (texts[j].parentNode) processText(texts[j]);
   }
+  function printing(){ return root.classList.contains("cp-printing"); }
+  function fitNowIfPrinting(){ if (printing()){ fitForce = true; try { fitAll(); } catch (e){ console.error(e); } } }
 
   /* ---------- 2) วัตถุ MathJax จำลอง ---------- */
   var docStub = { math: [] };
@@ -287,10 +319,10 @@
   function tex2node(t, o){ return mk(t, !(o && o.display === false)); }
   var MJ = {
     version: "3.2.2",
-    _cpKaTeX: "5.4",
+    _cpKaTeX: "5.5",
     startup: startup,
-    typeset: function(els){ typeset(els); },
-    typesetPromise: function(els){ try { typeset(els); return Promise.resolve(); } catch (e){ return Promise.reject(e); } },
+    typeset: function(els){ typeset(els); fitNowIfPrinting(); },
+    typesetPromise: function(els){ try { typeset(els); fitNowIfPrinting(); return Promise.resolve(); } catch (e){ return Promise.reject(e); } },
     typesetClear: noop, texReset: noop,
     tex2svg: tex2node, tex2chtml: tex2node,
     tex2svgPromise: function(t, o){ return Promise.resolve(tex2node(t, o)); },
@@ -355,7 +387,6 @@
   }
   function pf(v){ return parseFloat(v) || 0; }
   var FIT_CONTENT = /^(inline|inline-block|inline-flex|inline-grid|inline-table|table|table-cell|contents)$/;
-  /* ขอบด้านในของกล่อง (ข้ามกล่องที่กว้างตามเนื้อหา) */
   function box(p, fresh){
     if (!fresh && boxCache && boxCache.has(p)) return boxCache.get(p);
     var v = null, cs = getComputedStyle(p);
@@ -398,7 +429,6 @@
   }
   function setTeX(c, tex){ if (c._cpCur === tex) return; c._cpCur = tex; c.innerHTML = texHTML(tex, c._cpDisp); }
 
-  /* สูตรนี้อยู่ในขั้น "จัดรูป" หรือไม่ (ดูจากหัวการ์ดที่อยู่ก่อนสูตร) */
   function inPrep(c){
     if (c.closest(".prep-flow")) return true;
     for (var p = c.parentElement, k = 0; p && k < 6; p = p.parentElement, k++){
@@ -435,7 +465,6 @@
     row.push(cur); rows.push(row);
     return rows;
   }
-  /* สูตรแบบ  ก = ข = ค = ...  (ขั้นจัดรูปรับแบบ aligned ที่เขียนไว้หลายบรรทัดด้วย) */
   function chainOf(tex, prep){
     var t = String(tex).replace(/\\require\s*\{[^}]*\}/g, "").trim(), body = t, m;
     if ((m = /^\\begin\{(aligned|align\*?|split|gathered|gather\*?|multline\*?)\}(?:\[[a-z]\])?([\s\S]*)\\end\{\1\}$/.exec(t))){
@@ -462,7 +491,6 @@
     for (var i = 1; i < rows.length; i++) s += "\\\\&=" + rows[i].join("=");
     return s + "\\end{aligned}";
   }
-  /* บรรทัดเดียวถ้าพอ ไม่พอค่อยตัดที่ "=" (บรรทัดถัดไป "=" ตรงกับตัวแรก) */
   function fitBreak(c, av){
     var ch = c._cpChain;
     if (ch === undefined){
@@ -508,7 +536,6 @@
     if (pf(g) > 0 && !(pf(cs.rowGap) > 0)) P.style.setProperty("row-gap", g, "important");
     marked.push(P);
   }
-  /* วัดตอนสูตรขนาดเต็มเสมอ กันวงจร "ย่อแล้วกล่องแคบลง แล้วย่อซ้ำ" */
   function measure(c){
     var fs = getComputedStyle(c).fontSize, av = availW(c), key = Math.round(av) + "|" + fs;
     if (forceNow || c._cpKey !== key){
@@ -569,9 +596,20 @@
     });
     forceNow = false;
   }
-  W.addEventListener("resize", function(){ scheduleFit(); });
-  W.addEventListener("beforeprint", function(){ fitForce = true; try { fitAll(); } catch (e){} });
-  W.addEventListener("afterprint", function(){ scheduleFit(true); });
+
+  /* ตอนพิมพ์: วัดใหม่ที่ความกว้างกระดาษ */
+  function startPrint(){
+    root.classList.add("cp-printing");
+    fitForce = true; try { fitAll(); } catch (e){ console.error(e); }
+  }
+  function endPrint(){
+    if (!printing()) return;
+    root.classList.remove("cp-printing");
+    scheduleFit(true);
+  }
+  W.addEventListener("resize", function(){ if (!printing()) scheduleFit(); });
+  W.addEventListener("beforeprint", startPrint);
+  W.addEventListener("afterprint", endPrint);
   if (d.fonts && d.fonts.ready) d.fonts.ready.then(function(){ scheduleFit(true); });
 
   /* ---------- 4) เริ่มทำงาน ---------- */
@@ -596,8 +634,13 @@
           if (n.nodeType === 1 || n.nodeType === 3) L.push(n);
         }
       }
-      if (L.length) typeset(L);
+      if (L.length){ typeset(L); fitNowIfPrinting(); }
     }).observe(d.body, { childList: true, subtree: true, characterData: true });
+
+    /* ไฟล์ที่มีโหมดพิมพ์ของตัวเอง (body.printing-mode) */
+    new MutationObserver(function(){
+      if (d.body.classList.contains("printing-mode")) startPrint(); else endPrint();
+    }).observe(d.body, { attributes: true, attributeFilter: ["class"] });
   }
   function boot(){
     if (started) return; started = true;
@@ -609,8 +652,8 @@
     try { fitAll(); } catch (e){ console.error(e); }
     watch();
     raf(reveal);
-    if (!W.katex) console.warn("Calculus Practice v5.4: โหลด KaTeX ไม่สำเร็จ");
-    else console.info("Calculus Practice v5.4: ใช้ KaTeX แล้ว");
+    if (!W.katex) console.warn("Calculus Practice v5.5: โหลด KaTeX ไม่สำเร็จ");
+    else console.info("Calculus Practice v5.5: ใช้ KaTeX แล้ว");
   }
   W.addEventListener("DOMContentLoaded", boot);
 
