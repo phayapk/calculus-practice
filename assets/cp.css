@@ -214,3 +214,7 @@ html.pp[data-pmode="key"] #key{display:block!important;break-before:page}
   .credits{break-inside:avoid}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+
+/* ---------- กันการเลื่อนทะลุจากแผงตั้งค่า ---------- */
+.side{overscroll-behavior:contain}
+body.side-open{overflow:hidden}
