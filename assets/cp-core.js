@@ -231,37 +231,45 @@ function toggleAll() {
   syncAllBtn(); fitAll();
 }
 
-/* ---------- วัดและจัดพอดี: 2 คอลัมน์ → 1 คอลัมน์ → ย่อตัวอักษร ---------- */
+/* ---------- วัดและจัดพอดี: 2 คอลัมน์ → 1 คอลัมน์ → ย่อ → ตัดบรรทัด → ย่อต่อ ---------- */
+const WRAP_AT = 0.8;
 function ratio(root) {
   let r = 1;
   const chk = (box, kid) => {
     const cw = box.clientWidth; if (!cw || !kid) return;
-    const w = kid.getBoundingClientRect().width;
-    if (w > cw + 0.5) r = Math.min(r, cw / w);
+    const w = Math.max(kid.getBoundingClientRect().width, box.scrollWidth);
+    if (w > cw + 1) r = Math.min(r, cw / w);
   };
   root.querySelectorAll('.m').forEach(m => chk(m, m.firstElementChild));
   root.querySelectorAll('.eq-r').forEach(b => { for (const k of b.children) chk(b, k); });
   return r;
 }
-function fitBox(el) {
-  if (!el) return;
-  el.style.setProperty('--fit', '1'); el.classList.remove('ovf');
-  let f = 1, r = ratio(el);
-  for (let k = 0; k < 4 && r < 0.999; k++) {
-    f = Math.max(MIN_FIT, f * r * 0.99);
+function shrinkTo(el, floor) {
+  let f = parseFloat(el.style.getPropertyValue('--fit')) || 1, r = ratio(el);
+  for (let k = 0; k < 5 && r < 0.999 && f > floor; k++) {
+    f = Math.max(floor, f * r * 0.99);
     el.style.setProperty('--fit', f.toFixed(3));
     r = ratio(el);
-    if (f <= MIN_FIT) break;
+  }
+  return r;
+}
+function fitBox(el, canWrap) {
+  if (!el) return;
+  el.style.setProperty('--fit', '1'); el.classList.remove('ovf', 'brk');
+  let r = shrinkTo(el, canWrap ? WRAP_AT : MIN_FIT);
+  if (r < 0.999 && canWrap) {
+    el.classList.add('brk'); el.style.setProperty('--fit', '1');
+    r = shrinkTo(el, MIN_FIT);
   }
   if (r < 0.999) el.classList.add('ovf');
 }
 function fitSol(pb) {
   const sx = pb.querySelector('.sx'); if (!sx) return;
   const two = C.cols === 1 && !!sx.querySelector('.sx-r');
-  sx.style.setProperty('--fit', '1');
+  sx.style.setProperty('--fit', '1'); sx.classList.remove('ovf', 'brk');
   sx.classList.toggle('two', two); sx.classList.toggle('one', !two);
   if (two && ratio(sx) < 0.999) { sx.classList.remove('two'); sx.classList.add('one'); }
-  fitBox(sx);
+  fitBox(sx, true);
 }
 function fitTitle() {
   const h = qs('.ttl'), s = qs('.ttl-in'); if (!h || !s) return;
@@ -277,7 +285,7 @@ function fitAll() {
   fitTitle();
   fitBox(qs('.rulebox'));
   qsa('#probs .pb').forEach(pb => { fitBox(pb.querySelector('.pb-q')); if (pb.classList.contains('open')) fitSol(pb); });
-  qsa('#kg .ki').forEach(fitBox);
+  qsa('#kg .ki').forEach(el => fitBox(el));
 }
 let rq = 0;
 function requestFit() { if (rq) return; rq = requestAnimationFrame(() => { rq = 0; if (!PP) fitAll(); }); }
