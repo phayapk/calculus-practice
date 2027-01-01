@@ -1,10 +1,10 @@
-/*! Calculus Practice — cp-core.js v6.0 | แกนกลางของทุกหน้าแบบฝึกหัด */
+/*! Calculus Practice — cp-core.js v6.0.1 | แกนกลางของทุกหน้าแบบฝึกหัด */
 (function () {
 'use strict';
 const D = document, H = D.documentElement, W = window;
 const MIN_FIT = 0.5;
-const $ = (s, r) => (r || D).querySelector(s);
-const $ = (s, r) => Array.from((r || D).querySelectorAll(s));
+const qs = (s, r) => (r || D).querySelector(s);
+const qsa = (s, r) => Array.from((r || D).querySelectorAll(s));
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const LS = {
@@ -19,7 +19,10 @@ function tex(s, inline) {
   try { return W.katex.renderToString((inline ? '' : '\\displaystyle ') + s, { throwOnError: false, strict: 'ignore', macros: Object.assign({}, MACROS) }); }
   catch (e) { return '<code>' + esc(s) + '</code>'; }
 }
-const rich = s => String(s).split(/(\$[^$]+\$)/).map(p => /^\$[^$]+\$/.test(p) ? tex(p.slice(1, -1), true) : esc(p)).join('');
+const DOL = String.fromCharCode(36);
+function rich(s) {
+  return String(s).split(DOL).map((p, i) => (i % 2 === 1) ? tex(p, true) : esc(p)).join('');
+}
 
 /* ---------- ไอคอน ---------- */
 const IC = {
@@ -36,7 +39,7 @@ const IC = {
   trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'
 };
-const ico = n => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+const ico = n => '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[n] + '</svg>';
 
 /* ---------- ค่าตั้งต้นที่ใช้ร่วมกันทุกหน้า ---------- */
 const COMMON = { count: 10, cols: 1, ms: 100, showTitle: true, showSubTch: true, subject: 'แคลคูลัสมูลฐานสำหรับวิศวกร', teacher: 'รศ.ดร.พายัพ เกตุชั่ง', showStudent: true, showRule: true, showTags: true, workspace: false, wLines: 3, wStyle: 'dotted', withKey: true };
@@ -69,96 +72,94 @@ const saveOpt = () => LS.set(K('opt'), O);
 const saveState = () => LS.set(K('state'), { v: 6, specs: SPECS });
 
 /* ---------- โครงหน้า ---------- */
-function sec(n, title, body) { return `<section class="sec"><h3><span class="n">${n}</span>${esc(title)}</h3>${body}</section>`; }
-function tog(k, label) { return `<label class="tg"><span>${esc(label)}</span><input type="checkbox" data-c="${k}"><i aria-hidden="true"></i></label>`; }
+function sec(n, title, body) { return '<section class="sec"><h3><span class="n">' + n + '</span>' + esc(title) + '</h3>' + body + '</section>'; }
+function tog(k, label) { return '<label class="tg"><span>' + esc(label) + '</span><input type="checkbox" data-c="' + k + '"><i aria-hidden="true"></i></label>'; }
 function optHTML(op) {
   if (op.type === 'multi') {
-    const bulk = op.bulk ? `<div class="mini"><button type="button" class="btn sm" data-act="bulk" data-o="${op.id}" data-v="1">เลือกทั้งหมด</button><button type="button" class="btn sm ghost" data-act="bulk" data-o="${op.id}" data-v="0">ล้างทั้งหมด</button></div>` : '';
-    return bulk + `<div class="chips${op.cols === 2 ? ' two' : ''}">` + op.items.map(it =>
-      `<label class="chip"><input type="checkbox" data-o="${op.id}" value="${esc(it.k)}"><span class="ck" aria-hidden="true"></span>`
-      + (it.tex ? `<span class="cm">${tex(it.tex, true)}</span>` : '') + (it.text ? `<span class="ct">${esc(it.text)}</span>` : '') + '</label>').join('') + '</div>';
+    const bulk = op.bulk ? '<div class="mini"><button type="button" class="btn sm" data-act="bulk" data-o="' + op.id + '" data-v="1">เลือกทั้งหมด</button><button type="button" class="btn sm ghost" data-act="bulk" data-o="' + op.id + '" data-v="0">ล้างทั้งหมด</button></div>' : '';
+    return bulk + '<div class="chips' + (op.cols === 2 ? ' two' : '') + '">' + op.items.map(it =>
+      '<label class="chip"><input type="checkbox" data-o="' + op.id + '" value="' + esc(it.k) + '"><span class="ck" aria-hidden="true"></span>'
+      + (it.tex ? '<span class="cm">' + tex(it.tex, true) + '</span>' : '') + (it.text ? '<span class="ct">' + esc(it.text) + '</span>' : '') + '</label>').join('') + '</div>';
   }
-  return `<div class="seg" role="radiogroup">` + op.items.map(it =>
-    `<button type="button" role="radio" data-act="seg" data-o="${op.id}" data-v="${esc(it.k)}">${it.tex ? tex(it.tex, true) : esc(it.text)}</button>`).join('') + '</div>';
+  return '<div class="seg" role="radiogroup">' + op.items.map(it =>
+    '<button type="button" role="radio" data-act="seg" data-o="' + op.id + '" data-v="' + esc(it.k) + '">' + (it.tex ? tex(it.tex, true) : esc(it.text)) + '</button>').join('') + '</div>';
 }
 function sideHTML() {
   let n = 0;
-  let h = `<div class="side-h"><b>ตั้งค่า</b><button type="button" class="ib" data-act="side" aria-label="ปิดตั้งค่า">${ico('x')}</button></div><div class="side-b">`;
+  let h = '<div class="side-h"><b>ตั้งค่า</b><button type="button" class="ib" data-act="side" aria-label="ปิดตั้งค่า">' + ico('x') + '</button></div><div class="side-b">';
   T.options.forEach(op => { h += sec(++n, op.label, optHTML(op)); });
   h += sec(++n, 'ชุดแบบฝึกหัด',
-    `<div class="row2"><label class="fld"><span>จำนวนข้อ</span><input type="number" inputmode="numeric" min="1" max="80" step="1" data-c="count"></label>`
-    + `<div class="fld"><span>คอลัมน์</span><div class="seg" role="radiogroup">${[1, 2].map(v => `<button type="button" role="radio" data-act="seg" data-c="cols" data-v="${v}">${v} คอลัมน์</button>`).join('')}</div></div></div>`
-    + `<label class="fld"><span>ขนาดสูตรบนหน้าจอ <b id="msv"></b></span><input type="range" min="80" max="140" step="5" data-c="ms"></label>`);
+    '<div class="row2"><label class="fld"><span>จำนวนข้อ</span><input type="number" inputmode="numeric" min="1" max="80" step="1" data-c="count"></label>'
+    + '<div class="fld"><span>คอลัมน์</span><div class="seg" role="radiogroup">' + [1, 2].map(v => '<button type="button" role="radio" data-act="seg" data-c="cols" data-v="' + v + '">' + v + ' คอลัมน์</button>').join('') + '</div></div></div>'
+    + '<label class="fld"><span>ขนาดสูตรบนหน้าจอ <b id="msv"></b></span><input type="range" min="80" max="140" step="5" data-c="ms"></label>');
   h += sec(++n, 'การแสดงผล',
     tog('showTitle', 'แสดงชื่อแบบฝึกหัด') + tog('showSubTch', 'แสดงวิชาและอาจารย์')
-    + `<div class="sub" data-sub="showSubTch"><label class="fld"><span>วิชา</span><input type="text" data-c="subject"></label><label class="fld"><span>อาจารย์</span><input type="text" data-c="teacher"></label></div>`
+    + '<div class="sub" data-sub="showSubTch"><label class="fld"><span>วิชา</span><input type="text" data-c="subject"></label><label class="fld"><span>อาจารย์</span><input type="text" data-c="teacher"></label></div>'
     + tog('showStudent', 'แสดงช่องข้อมูลผู้เรียน') + tog('showRule', 'แสดงสูตรที่ใช้') + tog('showTags', 'แสดงชนิดของโจทย์') + tog('workspace', 'เว้นบรรทัดแสดงวิธีทำ')
-    + `<div class="sub" data-sub="workspace"><div class="row2"><label class="fld"><span>จำนวนบรรทัด</span><input type="number" inputmode="numeric" min="1" max="15" step="1" data-c="wLines"></label>`
-    + `<label class="fld"><span>รูปแบบเส้น</span><select data-c="wStyle">${WSTYLES.map(w => `<option value="${w[0]}">${w[1]}</option>`).join('')}</select></label></div></div>`
+    + '<div class="sub" data-sub="workspace"><div class="row2"><label class="fld"><span>จำนวนบรรทัด</span><input type="number" inputmode="numeric" min="1" max="15" step="1" data-c="wLines"></label>'
+    + '<label class="fld"><span>รูปแบบเส้น</span><select data-c="wStyle">' + WSTYLES.map(w => '<option value="' + w[0] + '">' + w[1] + '</option>').join('') + '</select></label></div></div>'
     + tog('withKey', 'แสดงเฉลยท้ายแบบฝึกหัด'));
-  h += sec(++n, 'บันทึกชุดแบบฝึกหัด', `<div class="saverow"><input type="text" id="setName" placeholder="ตั้งชื่อชุด (ไม่บังคับ)" maxlength="60"><button type="button" class="btn" data-act="save">${ico('save')}<span>บันทึก</span></button></div><div class="sets" id="sets"></div>`);
-  return h + `<button type="button" class="btn ghost" data-act="reset">${ico('undo')}<span>คืนค่าเริ่มต้น</span></button></div>`;
+  h += sec(++n, 'บันทึกชุดแบบฝึกหัด', '<div class="saverow"><input type="text" id="setName" placeholder="ตั้งชื่อชุด (ไม่บังคับ)" maxlength="60"><button type="button" class="btn" data-act="save">' + ico('save') + '<span>บันทึก</span></button></div><div class="sets" id="sets"></div>');
+  return h + '<button type="button" class="btn ghost" data-act="reset">' + ico('undo') + '<span>คืนค่าเริ่มต้น</span></button></div>';
 }
 function shell() {
-  const rules = (T.rules || []).length ? `<section class="rulebox"><div class="cap">สูตรที่ใช้</div><div class="rl">${T.rules.map(r => `<div class="m">${tex(r)}</div>`).join('')}</div></section>` : '';
+  const rules = (T.rules || []).length ? '<section class="rulebox"><div class="cap">สูตรที่ใช้</div><div class="rl">' + T.rules.map(r => '<div class="m">' + tex(r) + '</div>').join('') + '</div></section>' : '';
   D.body.innerHTML =
-`<header class="top" id="top"><div class="top-in">
-<a class="home" href="${T.home || '../index.html'}" aria-label="กลับหน้าหลัก" title="กลับหน้าหลัก">${ico('home')}</a>
-<h1 class="ttl"><span class="ttl-in">${rich(T.heading)}</span></h1>
-<nav class="tools" aria-label="เครื่องมือ">
-<button type="button" class="tb pri" data-act="gen">${ico('dice')}<span>สุ่มโจทย์</span></button>
-<button type="button" class="tb" data-act="all" id="bAll"></button>
-<div class="pm"><button type="button" class="tb" data-act="pm" id="bPm" aria-haspopup="menu" aria-expanded="false">${ico('print')}<span>พิมพ์</span></button>
-<div class="pm-menu" role="menu" hidden>
-<button type="button" role="menuitem" data-act="print" data-m="q">โจทย์อย่างเดียว</button>
-<button type="button" role="menuitem" data-act="print" data-m="sol">โจทย์ + วิธีทำ</button>
-<button type="button" role="menuitem" data-act="print" data-m="key">โจทย์ + เฉลยท้ายชุด</button>
-</div></div>
-<button type="button" class="tb" data-act="theme" id="bTheme"></button>
-<button type="button" class="tb" data-act="side" aria-controls="side">${ico('sliders')}<span>ตั้งค่า</span></button>
-</nav></div></header>
-<div class="app">
-<main class="main"><article class="paper" id="paper">
-<header class="ws-head"><div class="ws-title">${esc(T.sheetTitle)}</div>
-<div class="ws-sub"><span id="wSubj"></span><span id="wTch"></span></div>
-<div class="ws-stu">
-<div class="mrow"><span class="mi g5"><b>ชื่อ–สกุล</b><i></i></span><span class="mi g1"><b>เลขที่</b><i></i></span><span class="mi g1"><b>ชั้นปีที่</b><i></i></span></div>
-<div class="mrow"><span class="mi g3"><b>คณะ</b><i></i></span><span class="mi g4"><b>สาขาวิชา</b><i></i></span><span class="mi g1"><b>Sec</b><i></i></span></div>
-</div></header>
-${rules}
-<section class="probs" id="probs"></section>
-<section class="key" id="key"><h2>เฉลย</h2><div class="kg" id="kg"></div></section>
-<footer class="credits"><span>Copyright 2026 Assoc. Prof. Phayap Katchang, Ph.D., RMUTL Tak. All rights reserved.</span><span>Prompt : รศ.ดร.พายัพ เกตุชั่ง มทร.ล้านนา ตาก</span><span>AI Code Generator : Claude Opus 5.5</span></footer>
-</article></main>
-<aside class="side" id="side" aria-label="ตั้งค่า">${sideHTML()}</aside>
-</div>
-<div class="scrim" data-act="side"></div>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>`;
+    '<header class="top" id="top"><div class="top-in">'
+    + '<a class="home" href="' + (T.home || '../index.html') + '" aria-label="กลับหน้าหลัก" title="กลับหน้าหลัก">' + ico('home') + '</a>'
+    + '<h1 class="ttl"><span class="ttl-in">' + rich(T.heading) + '</span></h1>'
+    + '<nav class="tools" aria-label="เครื่องมือ">'
+    + '<button type="button" class="tb pri" data-act="gen">' + ico('dice') + '<span>สุ่มโจทย์</span></button>'
+    + '<button type="button" class="tb" data-act="all" id="bAll"></button>'
+    + '<div class="pm"><button type="button" class="tb" data-act="pm" id="bPm" aria-haspopup="menu" aria-expanded="false">' + ico('print') + '<span>พิมพ์</span></button>'
+    + '<div class="pm-menu" role="menu" hidden>'
+    + '<button type="button" role="menuitem" data-act="print" data-m="q">โจทย์อย่างเดียว</button>'
+    + '<button type="button" role="menuitem" data-act="print" data-m="sol">โจทย์ + วิธีทำ</button>'
+    + '<button type="button" role="menuitem" data-act="print" data-m="key">โจทย์ + เฉลยท้ายชุด</button>'
+    + '</div></div>'
+    + '<button type="button" class="tb" data-act="theme" id="bTheme"></button>'
+    + '<button type="button" class="tb" data-act="side" aria-controls="side">' + ico('sliders') + '<span>ตั้งค่า</span></button>'
+    + '</nav></div></header>'
+    + '<div class="app"><main class="main"><article class="paper" id="paper">'
+    + '<header class="ws-head"><div class="ws-title">' + esc(T.sheetTitle) + '</div>'
+    + '<div class="ws-sub"><span id="wSubj"></span><span id="wTch"></span></div>'
+    + '<div class="ws-stu">'
+    + '<div class="mrow"><span class="mi g5"><b>ชื่อ–สกุล</b><i></i></span><span class="mi g1"><b>เลขที่</b><i></i></span><span class="mi g1"><b>ชั้นปีที่</b><i></i></span></div>'
+    + '<div class="mrow"><span class="mi g3"><b>คณะ</b><i></i></span><span class="mi g4"><b>สาขาวิชา</b><i></i></span><span class="mi g1"><b>Sec</b><i></i></span></div>'
+    + '</div></header>'
+    + rules
+    + '<section class="probs" id="probs"></section>'
+    + '<section class="key" id="key"><h2>เฉลย</h2><div class="kg" id="kg"></div></section>'
+    + '<footer class="credits"><span>Copyright 2026 Assoc. Prof. Phayap Katchang, Ph.D., RMUTL Tak. All rights reserved.</span><span>Prompt : รศ.ดร.พายัพ เกตุชั่ง มทร.ล้านนา ตาก</span><span>AI Code Generator : Claude Opus 5.5</span></footer>'
+    + '</article></main>'
+    + '<aside class="side" id="side" aria-label="ตั้งค่า">' + sideHTML() + '</aside></div>'
+    + '<div class="scrim" data-act="side"></div>'
+    + '<div class="toast" id="toast" role="status" aria-live="polite"></div>';
 }
 
 /* ---------- ซิงก์แผงตั้งค่า ---------- */
 function setSeg(b, on) { b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }
-function syncSub() { $('#side .sub').forEach(d => { d.hidden = !C[d.dataset.sub]; }); }
+function syncSub() { qsa('#side .sub').forEach(d => { d.hidden = !C[d.dataset.sub]; }); }
 function syncSide() {
-  const s = $('#side');
+  const s = qs('#side');
   T.options.forEach(op => {
-    if (op.type === 'multi') $(`input[data-o="${op.id}"]`, s).forEach(x => { x.checked = O[op.id].includes(x.value); x.closest('.chip').classList.toggle('on', x.checked); });
-    else $(`[data-act="seg"][data-o="${op.id}"]`, s).forEach(b => setSeg(b, b.dataset.v === String(O[op.id])));
+    if (op.type === 'multi') qsa('input[data-o="' + op.id + '"]', s).forEach(x => { x.checked = O[op.id].includes(x.value); x.closest('.chip').classList.toggle('on', x.checked); });
+    else qsa('[data-act="seg"][data-o="' + op.id + '"]', s).forEach(b => setSeg(b, b.dataset.v === String(O[op.id])));
   });
-  $('[data-c]', s).forEach(el => {
+  qsa('[data-c]', s).forEach(el => {
     const v = C[el.dataset.c];
     if (el.dataset.act === 'seg') setSeg(el, el.dataset.v === String(v));
     else if (el.type === 'checkbox') el.checked = !!v;
     else el.value = v;
   });
-  $('#msv').textContent = C.ms + '%';
+  qs('#msv').textContent = C.ms + '%';
   syncSub();
 }
 
 /* ---------- การแสดงผลใบงาน ---------- */
 const wlHTML = () => '<i></i>'.repeat(C.wLines);
 function applyView() {
-  const p = $('#paper');
+  const p = qs('#paper');
   p.classList.toggle('no-title', !C.showTitle);
   p.classList.toggle('no-subtch', !C.showSubTch);
   p.classList.toggle('no-stu', !C.showStudent);
@@ -167,27 +168,27 @@ function applyView() {
   p.classList.toggle('ws', C.workspace);
   p.dataset.wl = C.wStyle;
   p.style.setProperty('--ms', C.ms / 100);
-  $('#probs').classList.toggle('c2', C.cols === 2);
-  $('#key').hidden = !C.withKey;
-  $('#wSubj').textContent = C.subject ? 'วิชา ' + C.subject : '';
-  $('#wTch').textContent = C.teacher ? 'อาจารย์ ' + C.teacher : '';
+  qs('#probs').classList.toggle('c2', C.cols === 2);
+  qs('#key').hidden = !C.withKey;
+  qs('#wSubj').textContent = C.subject ? 'วิชา ' + C.subject : '';
+  qs('#wTch').textContent = C.teacher ? 'อาจารย์ ' + C.teacher : '';
   const wl = wlHTML();
-  $('#probs .wl').forEach(el => { if (el.childElementCount !== C.wLines) el.innerHTML = wl; });
+  qsa('#probs .wl').forEach(el => { if (el.childElementCount !== C.wLines) el.innerHTML = wl; });
 }
 function cardHTML(p, i, wl) {
-  return `<div class="pb" id="pb${i}"><div class="pb-h"><span class="no">${i + 1}.</span>${p.tag ? `<span class="tag">${esc(p.tag)}</span>` : ''}<span class="sp"></span>`
-    + `<button type="button" class="pbtn" data-act="rr" data-i="${i}" title="สุ่มข้อนี้ใหม่">${ico('dice')}<span>สุ่ม</span></button>`
-    + `<button type="button" class="pbtn" data-act="sol" data-i="${i}" aria-expanded="false">${ico('eye')}<span>เฉลย</span></button></div>`
-    + `<div class="pb-q"><div class="m c">${tex(p.q)}</div></div><div class="wl">${wl}</div><div class="sol" hidden></div></div>`;
+  return '<div class="pb" id="pb' + i + '"><div class="pb-h"><span class="no">' + (i + 1) + '.</span>' + (p.tag ? '<span class="tag">' + esc(p.tag) + '</span>' : '') + '<span class="sp"></span>'
+    + '<button type="button" class="pbtn" data-act="rr" data-i="' + i + '" title="สุ่มข้อนี้ใหม่">' + ico('dice') + '<span>สุ่ม</span></button>'
+    + '<button type="button" class="pbtn" data-act="sol" data-i="' + i + '" aria-expanded="false">' + ico('eye') + '<span>เฉลย</span></button></div>'
+    + '<div class="pb-q"><div class="m c">' + tex(p.q) + '</div></div><div class="wl">' + wl + '</div><div class="sol" hidden></div></div>';
 }
-const keyHTML = (p, i) => `<div class="ki" id="ki${i}"><b>${i + 1}.</b><div class="m">${tex(p.ans)}</div></div>`;
+const keyHTML = (p, i) => '<div class="ki" id="ki' + i + '"><b>' + (i + 1) + '.</b><div class="m">' + tex(p.ans) + '</div></div>';
 function eqHTML(a, mode) {
   if (!a || !a.length) return '';
-  if (a.length === 1) return `<div class="m">${tex(a[0])}</div>`;
-  return `<div class="eq ${mode}"><div class="eq-l">${tex(a[0])}</div><div class="eq-r">`
-    + a.slice(1).map(s => `<div class="eq-s">${tex('{}= ' + s)}</div>`).join('') + '</div></div>';
+  if (a.length === 1) return '<div class="m">' + tex(a[0]) + '</div>';
+  return '<div class="eq ' + mode + '"><div class="eq-l">' + tex(a[0]) + '</div><div class="eq-r">'
+    + a.slice(1).map(s => '<div class="eq-s">' + tex('{}= ' + s) + '</div>').join('') + '</div></div>';
 }
-const cardBox = (kind, title, body) => `<section class="sc sc-${kind}"><h4 class="sc-t">${esc(title)}</h4>${body}</section>`;
+const cardBox = (kind, title, body) => '<section class="sc sc-' + kind + '"><h4 class="sc-t">' + esc(title) + '</h4>' + body + '</section>';
 function solHTML(p) {
   const L = [];
   if (p.cards) p.cards.forEach(c => L.push(cardBox(c.kind || 'work', c.title, eqHTML(c.eq, c.mode || 'stack'))));
@@ -195,9 +196,9 @@ function solHTML(p) {
     if (p.simp && p.simp.length) L.push(cardBox('simp', 'จัดรูปฟังก์ชัน', eqHTML(p.simp, 'line')));
     if (p.work && p.work.length) L.push(cardBox('work', T.workTitle || 'หาอนุพันธ์', eqHTML(p.work, 'stack')));
   }
-  L.push(cardBox('ans', 'คำตอบ', `<div class="m">${tex(p.fin || p.ans)}</div>`));
-  const R = p.refs && p.refs.length ? cardBox('ref', 'สูตรอ้างอิง', '<ol class="refs">' + p.refs.map(r => `<li><div class="m">${tex(r)}</div></li>`).join('') + '</ol>') : '';
-  return `<div class="sx"><div class="sx-l">${L.join('')}</div>${R ? `<div class="sx-r">${R}</div>` : ''}</div>`;
+  L.push(cardBox('ans', 'คำตอบ', '<div class="m">' + tex(p.fin || p.ans) + '</div>'));
+  const R = p.refs && p.refs.length ? cardBox('ref', 'สูตรอ้างอิง', '<ol class="refs">' + p.refs.map(r => '<li><div class="m">' + tex(r) + '</div></li>').join('') + '</ol>') : '';
+  return '<div class="sx"><div class="sx-l">' + L.join('') + '</div>' + (R ? '<div class="sx-r">' + R + '</div>' : '') + '</div>';
 }
 function render(keepOpen) {
   const prev = keepOpen ? OPEN.slice() : [];
@@ -205,8 +206,8 @@ function render(keepOpen) {
   SPECS.forEach(s => { let p = null; try { p = T.build(s, O); } catch (e) { console.error(e); } if (p) { P.push(p); S.push(s); } });
   SPECS = S; PROBS = P; OPEN = P.map(() => false);
   const wl = wlHTML();
-  $('#probs').innerHTML = P.length ? P.map((p, i) => cardHTML(p, i, wl)).join('') : '<div class="empty">กด “สุ่มโจทย์” เพื่อเริ่มสร้างแบบฝึกหัด</div>';
-  $('#kg').innerHTML = P.map(keyHTML).join('');
+  qs('#probs').innerHTML = P.length ? P.map((p, i) => cardHTML(p, i, wl)).join('') : '<div class="empty">กด “สุ่มโจทย์” เพื่อเริ่มสร้างแบบฝึกหัด</div>';
+  qs('#kg').innerHTML = P.map(keyHTML).join('');
   prev.forEach((v, i) => { if (v && i < P.length) setOpen(i, true, true); });
   applyView(); syncAllBtn(); saveState(); requestFit();
 }
@@ -217,12 +218,12 @@ function setOpen(i, v, silent) {
   sol.hidden = !v; OPEN[i] = v; pb.classList.toggle('open', v);
   const b = pb.querySelector('[data-act="sol"]');
   b.setAttribute('aria-expanded', v ? 'true' : 'false');
-  b.innerHTML = ico(v ? 'eyeOff' : 'eye') + `<span>${v ? 'ซ่อน' : 'เฉลย'}</span>`;
+  b.innerHTML = ico(v ? 'eyeOff' : 'eye') + '<span>' + (v ? 'ซ่อน' : 'เฉลย') + '</span>';
   if (!silent) { fitSol(pb); syncAllBtn(); }
 }
 function syncAllBtn() {
   const all = OPEN.length > 0 && OPEN.every(Boolean);
-  $('#bAll').innerHTML = ico(all ? 'eyeOff' : 'eye') + `<span>${all ? 'ซ่อนเฉลย' : 'แสดงเฉลย'}</span>`;
+  qs('#bAll').innerHTML = ico(all ? 'eyeOff' : 'eye') + '<span>' + (all ? 'ซ่อนเฉลย' : 'แสดงเฉลย') + '</span>';
 }
 function toggleAll() {
   const all = OPEN.length > 0 && OPEN.every(Boolean);
@@ -263,20 +264,20 @@ function fitSol(pb) {
   fitBox(sx);
 }
 function fitTitle() {
-  const h = $('.ttl'), s = $('.ttl-in'); if (!h) return;
+  const h = qs('.ttl'), s = qs('.ttl-in'); if (!h || !s) return;
   h.classList.remove('wrap'); s.style.fontSize = '';
   const cw = h.clientWidth, w = s.getBoundingClientRect().width;
   if (cw && w > cw + 0.5) {
     s.style.fontSize = Math.max(0.6, cw / w * 0.99) + 'em';
     if (s.getBoundingClientRect().width > cw + 0.5) { h.classList.add('wrap'); s.style.fontSize = '0.85em'; }
   }
-  H.style.setProperty('--top-h', $('#top').offsetHeight + 'px');
+  H.style.setProperty('--top-h', qs('#top').offsetHeight + 'px');
 }
 function fitAll() {
   fitTitle();
-  fitBox($('.rulebox'));
-  $('#probs .pb').forEach(pb => { fitBox(pb.querySelector('.pb-q')); if (pb.classList.contains('open')) fitSol(pb); });
-  $('#kg .ki').forEach(fitBox);
+  fitBox(qs('.rulebox'));
+  qsa('#probs .pb').forEach(pb => { fitBox(pb.querySelector('.pb-q')); if (pb.classList.contains('open')) fitSol(pb); });
+  qsa('#kg .ki').forEach(fitBox);
 }
 let rq = 0;
 function requestFit() { if (rq) return; rq = requestAnimationFrame(() => { rq = 0; if (!PP) fitAll(); }); }
@@ -336,30 +337,30 @@ function doPrint(mode) {
 function setTheme(t, init) {
   H.dataset.theme = t;
   if (!init) { try { localStorage.setItem('cp2-theme', t); } catch (e) {} }
-  $('#bTheme').innerHTML = ico(t === 'dark' ? 'sun' : 'moon') + `<span>${t === 'dark' ? 'สว่าง' : 'มืด'}</span>`;
+  qs('#bTheme').innerHTML = ico(t === 'dark' ? 'sun' : 'moon') + '<span>' + (t === 'dark' ? 'สว่าง' : 'มืด') + '</span>';
 }
 function toggleSide() {
   if (WIDE.matches) { const off = !D.body.classList.contains('side-off'); D.body.classList.toggle('side-off', off); LS.set('cp2-side-off', off); }
   else D.body.classList.toggle('side-open');
   requestFit();
 }
-function pmOpen(v) { const m = $('.pm-menu'); if (!m) return; m.hidden = !v; $('#bPm').setAttribute('aria-expanded', v ? 'true' : 'false'); }
+function pmOpen(v) { const m = qs('.pm-menu'); if (!m) return; m.hidden = !v; qs('#bPm').setAttribute('aria-expanded', v ? 'true' : 'false'); }
 let tT = 0;
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => t.classList.remove('on'), 2200); }
+function toast(msg) { const t = qs('#toast'); if (!t) return; t.textContent = msg; t.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => t.classList.remove('on'), 2200); }
 
 /* ---------- บันทึกชุด ---------- */
 function renderSets() {
   const L = LS.get(K('sets'), []);
-  $('#sets').innerHTML = L.length ? L.map((s, i) =>
-    `<div class="set"><button type="button" class="set-l" data-act="load" data-i="${i}"><b>${esc(s.name)}</b><small>${esc(s.n)} ข้อ · ${esc(s.at)}</small></button>`
-    + `<button type="button" class="ib" data-act="del" data-i="${i}" aria-label="ลบชุด ${esc(s.name)}">${ico('trash')}</button></div>`).join('')
+  qs('#sets').innerHTML = L.length ? L.map((s, i) =>
+    '<div class="set"><button type="button" class="set-l" data-act="load" data-i="' + i + '"><b>' + esc(s.name) + '</b><small>' + esc(s.n) + ' ข้อ · ' + esc(s.at) + '</small></button>'
+    + '<button type="button" class="ib" data-act="del" data-i="' + i + '" aria-label="ลบชุด ' + esc(s.name) + '">' + ico('trash') + '</button></div>').join('')
     : '<p class="hint">ยังไม่มีชุดที่บันทึกไว้</p>';
 }
 function saveSet() {
   if (!SPECS.length) return toast('ยังไม่มีโจทย์ให้บันทึก');
-  const L = LS.get(K('sets'), []), inp = $('#setName');
+  const L = LS.get(K('sets'), []), inp = qs('#setName');
   const name = inp.value.trim() || 'ชุดที่ ' + (L.length + 1);
-  L.unshift({ name, n: SPECS.length, at: new Date().toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }), opt: O, specs: SPECS });
+  L.unshift({ name: name, n: SPECS.length, at: new Date().toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }), opt: O, specs: SPECS });
   if (L.length > 30) L.length = 30;
   if (!LS.set(K('sets'), L)) return toast('บันทึกไม่สำเร็จ (พื้นที่จัดเก็บเต็ม)');
   inp.value = ''; renderSets(); toast('บันทึกชุด “' + name + '” แล้ว');
@@ -389,14 +390,18 @@ function onClick(e) {
   const a = b.dataset.act, i = +b.dataset.i;
   if (a === 'gen') generate(true);
   else if (a === 'all') toggleAll();
-  else if (a === 'pm') pmOpen($('.pm-menu').hidden);
+  else if (a === 'pm') pmOpen(qs('.pm-menu').hidden);
   else if (a === 'print') { pmOpen(false); doPrint(b.dataset.m); }
   else if (a === 'theme') setTheme(H.dataset.theme === 'dark' ? 'light' : 'dark');
   else if (a === 'side') toggleSide();
   else if (a === 'rr') reroll(i);
   else if (a === 'sol') setOpen(i, !OPEN[i]);
   else if (a === 'seg') onSeg(b);
-  else if (a === 'bulk') { const op = b.dataset.o, on = b.dataset.v === '1'; O[op] = on ? T.options.find(o => o.id === op).items.map(it => String(it.k)) : []; saveOpt(); syncSide(); if (on) regenSoon(); }
+  else if (a === 'bulk') {
+    const id = b.dataset.o, on = b.dataset.v === '1';
+    O[id] = on ? T.options.find(o => o.id === id).items.map(it => String(it.k)) : [];
+    saveOpt(); syncSide(); if (on) regenSoon();
+  }
   else if (a === 'save') saveSet();
   else if (a === 'load') loadSet(i);
   else if (a === 'del') delSet(i);
@@ -413,7 +418,7 @@ function onSideInput(e) {
   if (el.dataset.o) {
     if (e.type !== 'change') return;
     const id = el.dataset.o;
-    O[id] = $(`input[data-o="${id}"]`, $('#side')).filter(x => x.checked).map(x => x.value);
+    O[id] = qsa('input[data-o="' + id + '"]', qs('#side')).filter(x => x.checked).map(x => x.value);
     el.closest('.chip').classList.toggle('on', el.checked);
     saveOpt(); regenSoon(); return;
   }
@@ -427,7 +432,7 @@ function onSideInput(e) {
   else v = el.value;
   C[k] = v; saveCommon();
   if (k === 'count') { generate(false); return; }
-  if (k === 'ms') $('#msv').textContent = v + '%';
+  if (k === 'ms') qs('#msv').textContent = v + '%';
   syncSub(); applyView(); requestFit();
 }
 
@@ -446,14 +451,17 @@ function boot() {
   syncSide(); renderSets(); applyView();
 
   D.addEventListener('click', onClick);
-  const side = $('#side');
+  const side = qs('#side');
   side.addEventListener('input', onSideInput);
   side.addEventListener('change', onSideInput);
   D.addEventListener('keydown', e => { if (e.key === 'Escape') { pmOpen(false); D.body.classList.remove('side-open'); } });
   const onWide = () => { D.body.classList.remove('side-open'); requestFit(); };
   if (WIDE.addEventListener) WIDE.addEventListener('change', onWide); else WIDE.addListener(onWide);
   W.addEventListener('resize', requestFit);
-  if (W.ResizeObserver) { let lw = 0; new ResizeObserver(en => { const w = en[0].contentRect.width; if (Math.abs(w - lw) > 0.5) { lw = w; requestFit(); } }).observe($('#paper')); }
+  if (W.ResizeObserver) {
+    let lw = 0;
+    new ResizeObserver(en => { const w = en[0].contentRect.width; if (Math.abs(w - lw) > 0.5) { lw = w; requestFit(); } }).observe(qs('#paper'));
+  }
   if (D.fonts) { D.fonts.ready.then(requestFit); if (D.fonts.addEventListener) D.fonts.addEventListener('loadingdone', requestFit); }
   W.addEventListener('beforeprint', () => prep(null));
   W.addEventListener('afterprint', () => setTimeout(unprep, 0));
@@ -466,5 +474,5 @@ function start(topic) {
   T = topic;
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', boot); else boot();
 }
-W.CP = { start };
+W.CP = { start: start };
 })();

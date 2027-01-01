@@ -12,7 +12,7 @@ const PICK_SIGN = [1, -1], PICK_A1 = [1, 1, 2, 3, 4, 5], PICK_A2 = [1, 1, 2, 3, 
 const FORMKEYS = ['prod', 'quot'];
 const SX_DDX = '\\dfrac{\\mathrm{d}}{\\mathrm{d}x}';
 const DYDX = '\\dfrac{\\text{d}y}{\\text{d}x}';
-const DUDX = '\\dfrac{\\mathrm{d}u}{\\text{d}x}';
+const DUDX = '\\dfrac{\\mathrm{d}u}{\\mathrm{d}x}';
 
 const RE_SIMPLE_ARG = /^[a-zA-Z]$/, RE_HEAD_SIGN = /^[+-]/, RE_WS_CHAR = /\s/, RE_DIGITS_ONLY = /^\d+$/;
 const RE_AX_LN = /^(\d+\^\{[^}]+\})(\\ln \d+)$/, RE_LEAD_NUM = /^(\d+)(.*)$/, RE_NORM_SP = /\\,|\s+/g;
@@ -621,7 +621,7 @@ function sxDv(u, du) {
     raw.push(`\\dfrac{1}{\\sqrt{1-\\frac{x^{2}}{${a2}}}}\\,\\dfrac{1}{${a}}\\,${ddxT('x')}`);
     raw.push(`\\dfrac{1}{\\sqrt{\\frac{${a2}}{${a2}}-\\frac{x^{2}}{${a2}}}}\\,\\dfrac{1}{${a}}(1)`);
     raw.push(`\\dfrac{1}{\\sqrt{\\frac{${a2}-x^{2}}{${a2}}}}\\,\\dfrac{1}{${a}}`);
-    raw.push(`\\dfrac{1}{\\frac{\\sqrt{${a2}-x^{2}}{\\sqrt{${a2}}}}\\,\\dfrac{1}{${a}}`);
+    raw.push(`\\dfrac{1}{\\frac{\\sqrt{${a2}-x^{2}}}{\\sqrt{${a2}}}}\\,\\dfrac{1}{${a}}`);
     raw.push(`\\dfrac{1}{\\frac{\\sqrt{${a2}-x^{2}}}{${a}}}\\,\\dfrac{1}{${a}}`);
     raw.push(`\\dfrac{${a}}{\\sqrt{${a2}-x^{2}}}\\,\\dfrac{1}{${a}}`);
   }
